@@ -1,0 +1,103 @@
+name: PRJ-017 render chunk (CPU)
+
+# GitHub Actions CPU backup route for the PRJ-017 Paper Cut Blender test video.
+# See github/README.md for the full picture (setup, chunk plan, minutes math,
+# and the honest viability verdict). The Kaggle GPU route is faster; this is
+# the slow CPU backup from the user's own prior system — now prepared with
+# the Stage 7b fixes (denoise OFF, relaxed pixel check, fail-fast smoke).
+#
+# Dispatch one run per chunk (Actions > the workflow > Run workflow), or
+# dispatch several in parallel — the free tier allows 20 concurrent jobs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      chunk_start:
+        description: "First frame of the chunk (0-899)"
+        required: true
+        default: "0"
+      chunk_end:
+        description: "Last frame of the chunk (<= chunk_start + 69, see README)"
+        required: true
+        default: "29"
+      samples:
+        description: "Cycles samples (32 = the locked setting; lower only for a timing test)"
+        required: false
+        default: "32"
+
+# One job must finish inside GitHub's 6-hour cap; 350 min leaves margin for
+# artifact upload. (The user's prior system hit a 350-min timeout at 176 frames.)
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: System libs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libgl1 libegl1 libgl1-mesa-dri libxkbcommon0 libxi6 libxxf86vm1 fonts-dejavu-core python3-pip
+          python3 -c "import PIL, numpy" || pip3 install -q pillow numpy
+
+      - name: Setup + rebuild scene
+        env:
+          PRJ017_WORK: ${{ github.workspace }}/prj017
+        run: |
+          cd prj017
+          python3 github_setup.py
+          python3 -c "import json; print('BLENDER:', json.load(open('result.json'))['blender_bin'])"
+
+      - name: 1-frame CPU smoke test (fail-fast gate)
+        env:
+          PRJ017_WORK: ${{ github.workspace }}/prj017
+        run: |
+          cd prj017
+          BLENDER_BIN=$(python3 -c "import json;print(json.load(open('result.json'))['blender_bin'])")
+          mkdir -p "$GITHUB_WORKSPACE/frames"
+          FRAME_START=0 FRAME_END=0 OUTDIR="$GITHUB_WORKSPACE/frames" CYCLES_DEVICE=CPU \
+            "$BLENDER_BIN" -b prj017_blender_test.blend --python render_frames.py
+          python3 - "$GITHUB_WORKSPACE/frames/frame_0000.png" <<'EOF'
+          import sys
+          from PIL import Image
+          import statistics
+          path = sys.argv[1]
+          img = Image.open(path).convert("L")
+          px = list(img.getdata())[::37]  # sample every 37th pixel
+          mean = statistics.fmean(px)
+          stddev = statistics.pstdev(px)
+          ok = stddev > 8 and 5 < mean < 250  # Stage 7b: Kaggle-proven pass rule
+          print(f"SMOKE PIXELCHECK mean={mean:.1f} stddev={stddev:.1f} pass={ok}")
+          sys.exit(0 if ok else 1)
+          EOF
+
+      - name: Render chunk
+        env:
+          PRJ017_WORK: ${{ github.workspace }}/prj017
+        run: |
+          cd prj017
+          BLENDER_BIN=$(python3 -c "import json;print(json.load(open('result.json'))['blender_bin'])")
+          FRAME_START=${{ inputs.chunk_start }} FRAME_END=${{ inputs.chunk_end }} OUTDIR="$GITHUB_WORKSPACE/frames" CYCLES_DEVICE=CPU \
+            "$BLENDER_BIN" -b prj017_blender_test.blend --python render_frames.py
+          ls "$GITHUB_WORKSPACE/frames" | head -5
+          echo "PNG count: $(ls "$GITHUB_WORKSPACE/frames"/frame_*.png | wc -l)"
+
+      - name: Upload frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: prj017-chunk-${{ inputs.chunk_start }}-${{ inputs.chunk_end }}
+          path: frames/
+          retention-days: 30
+
+      - name: Upload logs (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prj017-chunk-${{ inputs.chunk_start }}-${{ inputs.chunk_end }}-logs
+          path: |
+            prj017/result.json
+            prj017/*.log
+            frames/progress.json
+            frames/result.json
+          retention-days: 30
