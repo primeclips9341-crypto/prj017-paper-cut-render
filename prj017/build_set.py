@@ -113,7 +113,7 @@ M_COFFEE = mat('Coffee', (0.15, 0.08, 0.04), 0.4)
 M_SCREEN = mat('Screen', (0.15, 0.30, 0.45), 0.3, emission=(0.35, 0.65, 0.95), estr=1.2)
 M_BULB   = mat('Bulb', (1, 0.9, 0.7), 0.3, emission=(1.0, 0.85, 0.55), estr=3.0)
 M_SKY    = mat('Sky', (0.75, 0.85, 1.0), 0.9, emission=(0.75, 0.85, 1.0), estr=1.5)
-M_NERVE  = mat('Nerve', (0.9, 0.15, 0.10), 0.3, emission=(1.0, 0.15, 0.08), estr=2.5)
+M_NERVE  = mat('Nerve', (0.9, 0.15, 0.10), 0.3, emission=(1.0, 0.15, 0.08), estr=4.0)
 M_DERMIS = mat('Dermis', (0.85, 0.45, 0.40), 0.6)
 M_FAT    = mat('Fat', (0.95, 0.80, 0.45), 0.7)
 M_RUG    = mat('Rug', (0.45, 0.15, 0.15), 0.95)
@@ -153,9 +153,12 @@ box('PaperStack', (-0.45, -0.72, 0.758), (0.11, 0.15, 0.008), M_PAPER, rot=(0, 0
 box('LooseSheet', (0.16, -0.56, 0.7515), (0.105, 0.148, 0.0008), M_PAPER, rot=(0, 0, -0.2))
 # red cut line on the sheet edge (the paper cut, macro-readable)
 box('CutLine', (0.21, -0.50, 0.7535), (0.025, 0.002, 0.0008), M_RED, rot=(0, 0, -0.2))
-# 3 knife
-box('KnifeBlade', (0.55, -0.72, 0.755), (0.05, 0.011, 0.0012), M_STEEL, rot=(0, 0, 0.3))
-box('KnifeHandle', (0.63, -0.685, 0.756), (0.028, 0.011, 0.007), M_DARK, rot=(0, 0, 0.3))
+# 3 knife — v02 round 2: the knife lies ACROSS the LooseSheet (steel on white
+# = high contrast). v02r1 had it flat on the tan desk, where it read as a thin
+# grey line and was invisible in S1/S3/S12. Blade diagonal, handle clear of
+# the CutLine (0.21, -0.50) and of the S2 fingertip.
+box('KnifeBlade', (0.13, -0.60, 0.754), (0.09, 0.016, 0.0018), M_STEEL, rot=(0, 0, 0.5))
+box('KnifeHandle', (0.20, -0.56, 0.757), (0.045, 0.016, 0.010), M_DARK, rot=(0, 0, 0.5))
 # 4 mug + coaster
 cyl('Coaster', (-0.70, -0.95, 0.7515), 0.05, 0.003, M_CORK)
 cyl('Mug', (-0.70, -0.95, 0.795), 0.04, 0.09, M_TERRAC)
@@ -192,9 +195,9 @@ sph('Leaf2', (0.77, -1.03, 0.86), 0.04, M_GREEN, scale=(0.7, 0.7, 1.3))
 sph('Leaf3', (0.83, -1.07, 0.86), 0.04, M_GREEN, scale=(0.7, 0.7, 1.3))
 # 12 notebook
 box('Notebook', (-0.55, -0.88, 0.755), (0.09, 0.12, 0.006), M_MUSTARD, rot=(0, 0, 0.1))
-# 13 tape dispenser
-box('TapeBase', (0.45, -0.55, 0.761), (0.03, 0.018, 0.012), M_BLUE)
-cyl('TapeRoll', (0.45, -0.55, 0.772), 0.014, 0.012, M_WHITE, rot=(math.pi/2, 0, 0))
+# 13 tape dispenser — v02: moved clear of the relocated knife (was (0.45, -0.55))
+box('TapeBase', (0.58, -0.50, 0.761), (0.03, 0.018, 0.012), M_BLUE)
+cyl('TapeRoll', (0.58, -0.50, 0.772), 0.014, 0.012, M_WHITE, rot=(math.pi/2, 0, 0))
 # 14 scissors
 box('ScissorA', (-0.10, -0.95, 0.753), (0.05, 0.008, 0.0015), M_STEEL, rot=(0, 0, 0.5))
 box('ScissorB', (-0.10, -0.95, 0.754), (0.05, 0.008, 0.0015), M_STEEL, rot=(0, 0, -0.5))
@@ -202,29 +205,53 @@ torus('ScissorH1', (-0.13, -0.97, 0.754), 0.008, 0.002, M_RED, rot=(math.pi/2, 0
 torus('ScissorH2', (-0.07, -0.93, 0.754), 0.008, 0.002, M_RED, rot=(math.pi/2, 0, 0))
 # 17 pencil
 cyl('Pencil', (-0.35, -0.60, 0.752), 0.0035, 0.09, M_YELLOW, rot=(math.pi/2, 0, 1.2))
+# 19 sticky-note pad + 20 eraser (v02: foreground props for the wide shots — world density)
+box('StickyNotes', (-0.05, -0.45, 0.754), (0.038, 0.038, 0.004), M_YELLOW, rot=(0, 0, 0.2))
+box('Eraser', (0.30, -0.48, 0.754), (0.02, 0.01, 0.006), M_WHITE, rot=(0, 0, -0.3))
+# 21 payoff paper (v02): A4 sheet held up by Kai's LEFT hand in S12 only —
+# hidden on all other frames via hide_render keys in build_kai.py.
+box('PayoffPaper', (0.05, -0.70, 1.02), (0.105, 0.0005, 0.1485), M_PAPER, rot=(0.08, 0, 0.06))
 # 18 saw-edge paper (macro subject for shots 5-6): jagged fibre edge
 box('SawPaper', (-0.15, -0.98, 0.752), (0.11, 0.06, 0.0008), M_PAPER, rot=(0, 0, 0.35))
 for i in range(7):
     cone(f'SawTooth{i}', (-0.19 + i*0.013, -0.945, 0.753), 0.004, 0.012, M_PAPER, rot=(math.pi/2, 0, 0.35))
 
 # ---------------------------------------------------------------- side stool + fingertip cross-section (shots 7-11 subjects)
-box('StoolTop', (1.25, -0.85, 0.74), (0.20, 0.20, 0.02), M_DESK)
-for lx, ly in ((1.08, -0.68), (1.42, -0.68), (1.08, -1.02), (1.42, -1.02)):
+# v02: stool ENLARGED (0.34 x 0.26) so the XS disc + palm comparison disc + gauge
+# + magnifier all sit ON it (v01: palm slab floated 0.20 m behind the stool, gauge floated).
+box('StoolTop', (1.28, -0.86, 0.74), (0.34, 0.26, 0.02), M_DESK)
+for lx, ly in ((1.13, -0.75), (1.43, -0.75), (1.13, -0.97), (1.43, -0.97)):
     box('StoolLeg', (lx, ly, 0.36), (0.02, 0.02, 0.36), M_DARK)
 # cross-section: skin / dermis / fat layers + glowing nerve dots + a cut slot
-cyl('XS_Skin', (1.25, -0.85, 0.755), 0.09, 0.012, M_SKIN)
-cyl('XS_Dermis', (1.25, -0.85, 0.767), 0.09, 0.012, M_DERMIS)
-cyl('XS_Fat', (1.25, -0.85, 0.779), 0.09, 0.012, M_FAT)
-box('XS_Cut', (1.25, -0.85, 0.783), (0.03, 0.004, 0.008), M_RED)
+# v02: disc moved to (1.22, -0.86) to make room for the palm disc beside it.
+cyl('XS_Skin', (1.22, -0.86, 0.755), 0.09, 0.012, M_SKIN)
+cyl('XS_Dermis', (1.22, -0.86, 0.767), 0.09, 0.012, M_DERMIS)
+cyl('XS_Fat', (1.22, -0.86, 0.779), 0.09, 0.012, M_FAT)
+box('XS_Cut', (1.22, -0.86, 0.783), (0.03, 0.004, 0.008), M_RED)
+# v02: nerve dots RAISED to z=0.792 (v01: z=0.775, buried inside the fat layer
+# 0.773-0.785, invisible) + BIGGER (r=0.009) so they read at phone size.
 for i, (nx, ny) in enumerate(((-0.04, -0.03), (0.0, -0.04), (0.04, -0.02), (-0.02, 0.02), (0.03, 0.03), (0.0, 0.0), (-0.05, 0.01), (0.05, -0.05))):
-    sph(f'Nerve{i}', (1.25 + nx, -0.85 + ny, 0.775), 0.006, M_NERVE)
+    sph(f'Nerve{i}', (1.22 + nx, -0.86 + ny, 0.792), 0.009, M_NERVE)
+# v02: glowing nerve FIBRES across the disc top (S7/S10 "nerves" legibility)
+for i, ang in enumerate((0.3, 1.2, 2.1)):
+    cyl(f'NerveFibre{i}', (1.22, -0.86, 0.79), 0.002, 0.11, M_NERVE, rot=(math.pi/2, 0, ang))
 # depth gauge beside it: ruler + green "perfect depth" marker
-box('Gauge', (1.42, -0.85, 0.80), (0.004, 0.02, 0.10), M_WHITE)
-box('GaugeMark', (1.42, -0.85, 0.815), (0.012, 0.024, 0.006), M_GREEN)
-# palm slab (dim comparison for shot 8)
-box('PalmSlab', (1.25, -1.15, 0.755), (0.12, 0.09, 0.012), M_SKIN)
-for i, (nx, ny) in enumerate(((-0.03, 0.0), (0.03, 0.0))):
-    sph(f'PalmNerve{i}', (1.25 + nx, -1.15 + ny, 0.763), 0.005, mat('PalmNerveMat', (0.5, 0.1, 0.08), 0.4, emission=(0.4, 0.08, 0.05), estr=0.4))
+# v02: WIDER (0.015) + taller (0.12) + tick marks + mark moved to the dermis
+# level (z=0.767, was 0.815) + repositioned ON the stool at (1.44, -0.78).
+box('Gauge', (1.44, -0.78, 0.80), (0.015, 0.02, 0.12), M_WHITE)
+for i, gz in enumerate((0.76, 0.78, 0.80, 0.82)):
+    box(f'GaugeTick{i}', (1.44, -0.78, gz), (0.018, 0.004, 0.002), M_DARK)
+box('GaugeMark', (1.44, -0.78, 0.767), (0.02, 0.024, 0.008), M_GREEN)
+# palm comparison disc (v02): SMALL disc beside the XS disc — 2 DIM dots vs the
+# fingertip disc's 8 BRIGHT dots = the density comparison S8 promises.
+# (v01 PalmSlab floated off the stool at (1.25, -1.15); replaced by this disc.)
+cyl('PalmDisc', (1.39, -0.86, 0.755), 0.055, 0.012, M_SKIN)
+for i, (nx, ny) in enumerate(((-0.02, 0.0), (0.02, 0.0))):
+    sph(f'PalmNerve{i}', (1.39 + nx, -0.86 + ny, 0.763), 0.005, mat('PalmNerveMat', (0.5, 0.1, 0.08), 0.4, emission=(0.4, 0.08, 0.05), estr=0.4))
+# v02: magnifier lying flat on the stool (inspection prop — world density)
+torus('Magnifier', (1.38, -0.75, 0.755), 0.035, 0.004, M_DARK, rot=(0, 0, 0))
+cyl('MagnifierGlass', (1.38, -0.75, 0.756), 0.032, 0.002, M_SCREEN)
+cyl('MagnifierHandle', (1.33, -0.72, 0.755), 0.005, 0.08, M_DARK, rot=(math.pi/2, 0, 0.6))
 
 # ---------------------------------------------------------------- lighting
 w = bpy.data.worlds.new('World'); scene.world = w; w.use_nodes = True
@@ -246,6 +273,27 @@ lamp_l = bpy.data.lights.new('LampLight', 'POINT'); lamp_l.energy = 12; lamp_l.c
 lamp_l.shadow_soft_size = 0.05
 lo = bpy.data.objects.new('LampLight', lamp_l); scene.collection.objects.link(lo)
 lo.location = (-0.70, -0.60, 0.90)
+# v02: blue backdrop behind the stool — mechanism shots read as the PERMITTED
+# blue void (RGB 82,164,222), not black. Narrow so it stays out of the desk wides.
+# v02 round 2: widened 0.20 -> 0.50 so it fills the S7-S11 backgrounds (r1 read
+# as a narrow blue column with black void either side).
+M_BACKDROP = mat('BackdropBlue', (0.32, 0.64, 0.87), 0.9)
+box('BackdropBlue', (1.25, -1.38, 0.75), (0.50, 0.01, 0.75), M_BACKDROP)
+# v02 round 2: blue backdrop behind the DESK — covers the shadowed floor gap
+# between the desk's far edge (y=-1.0) and the back wall (y=-1.42), which
+# rendered as a black band across S1/S3/S5/S6. Low (z 0.4-1.3) so it reads as
+# a backsplash, not a panel; the wall clock/poster above z 1.3 stay visible.
+box('BackdropDesk', (0.0, -1.35, 0.85), (1.4, 0.01, 0.9), M_BACKDROP)
+# v02: stool fill (lifts the mechanism area) + desk front fill (lifts the black
+# band behind the desk in the wide shots). Modest energies — look stays v01.
+stool_fill = bpy.data.lights.new('StoolFill', 'AREA'); stool_fill.shape = 'DISK'
+stool_fill.size = 1.0; stool_fill.energy = 100; stool_fill.color = (1.0, 0.95, 0.85)
+sfo = bpy.data.objects.new('StoolFill', stool_fill); scene.collection.objects.link(sfo)
+sfo.location = (1.25, -0.1, 1.7); sfo.rotation_euler = (math.radians(-40), 0, 0)
+front_fill = bpy.data.lights.new('FrontFill', 'AREA'); front_fill.shape = 'DISK'
+front_fill.size = 1.5; front_fill.energy = 120; front_fill.color = (0.9, 0.95, 1.0)
+ffo = bpy.data.objects.new('FrontFill', front_fill); scene.collection.objects.link(ffo)
+ffo.location = (0.3, 1.2, 2.2); ffo.rotation_euler = (math.radians(-54), 0, 0)
 print("SET BUILT")
 
 # ---------------------------------------------------------------- PROXY KAI (blocking mannequin — NOT the MPFB2 character)
@@ -341,19 +389,24 @@ def shot_cam(name, lens, pos, target_loc, fstop=None):
 
 SHOTS = [
     # (name, lens, pos, target, fstop) — clause order from the PRJ-017 draft script
-    ('Shot01_hook',       50, (0.15, 1.05, 1.30), (0.15, -0.75, 0.95), None),   # cl.1 yelp — Kai yanks finger back
-    ('Shot02_fingertip',  85, (0.15, -0.05, 1.05), (0.20, -0.50, 0.755), 2.8), # cl.2 barely visible cut
-    ('Shot03_split',      35, (0.0, 1.15, 1.25),  (0.35, -0.65, 0.76), None),  # cl.3 paper vs knife
+    # v02 changes: S1 tighter (fingertip larger) + knife in frame; S3 closer/higher
+    # (feet out of frame); S5/S6 moved to the front-right diagonal — v01 position
+    # put Kai's LEFT arm 0.15 m in front of the lens (the brown blur); f/4 for DOF;
+    # S7-S11 re-aimed at the moved XS disc (1.22, -0.86) with DISTINCT framings;
+    # S12 re-staged for the payoff (held paper + knife); S13 = S1 framing exactly.
+    ('Shot01_hook',       50, (0.15, 0.75, 1.22), (0.20, -0.70, 0.90), None),   # cl.1 yelp — Kai yanks finger back
+    ('Shot02_fingertip',  85, (0.30, 0.10, 1.12), (0.21, -0.50, 0.76), 4.0), # cl.2 barely visible cut (r3: pulled back + right — hand and paper at near-equal distance, fingertip + cut line centred)
+    ('Shot03_split',      50, (0.0, 1.05, 1.30),  (0.30, -0.62, 0.90), None),  # cl.3 paper vs knife (r2: 50mm — feet out)
     ('Shot04_edge',       85, (-0.10, -0.05, 1.00), (0.16, -0.56, 0.752), 2.8),# cl.4 paper looks smooth
-    ('Shot05_saw',        100, (-0.15, -0.60, 0.95), (-0.15, -0.95, 0.753), 2.8), # cl.5 microscope: a saw
-    ('Shot06_tear',       85, (-0.15, -0.60, 0.95), (-0.15, -0.95, 0.753), 2.8),  # cl.6 tears, doesn't slice
-    ('Shot07_nerves',     85, (1.25, -0.20, 1.05), (1.25, -0.85, 0.77), 2.8),  # cl.7 packed with sensors
-    ('Shot08_density',    50, (1.25, 0.10, 1.15), (1.25, -0.95, 0.77), None),  # cl.8 fingertip bright, palm dim
-    ('Shot09_depth',      85, (1.45, -0.45, 1.00), (1.38, -0.85, 0.80), 2.8),  # cl.9 perfect depth
-    ('Shot10_firing',     100, (1.25, -0.30, 0.95), (1.25, -0.85, 0.775), 2.8),# cl.10 nerves firing, intact
-    ('Shot11_noscab',     85, (1.25, -0.30, 0.95), (1.25, -0.85, 0.783), 2.8), # cl.11 no blood, no scab
-    ('Shot12_payoff',     35, (0.30, 0.90, 0.85), (0.40, -0.65, 0.76), None),  # cl.12 paper beats knife
-    ('Shot13_loop',       50, (0.15, 1.05, 1.30), (0.15, -0.75, 0.95), None),  # cl.13 loop seam = shot 1 framing
+    ('Shot05_saw',        100, (0.18, -0.48, 0.88), (-0.15, -0.95, 0.753), 4.0), # cl.5 microscope: a saw
+    ('Shot06_tear',       85, (0.18, -0.48, 0.88), (-0.15, -0.95, 0.753), 4.0),  # cl.6 tears, doesn't slice
+    ('Shot07_nerves',     85, (1.25, -0.20, 1.05), (1.22, -0.86, 0.78), 2.8),  # cl.7 packed with sensors
+    ('Shot08_density',    50, (1.31, 0.05, 1.20), (1.31, -0.86, 0.77), None),  # cl.8 fingertip bright, palm dim
+    ('Shot09_depth',      50, (1.70, -0.20, 1.10), (1.33, -0.82, 0.79), 4.0),  # cl.9 perfect depth (r2: 50mm f/4, pulled back — gauge sharp + disc in frame)
+    ('Shot10_firing',     100, (1.05, -0.35, 0.90), (1.22, -0.86, 0.78), 2.8),# cl.10 nerves firing, intact
+    ('Shot11_noscab',     85, (1.22, -0.86, 1.45), (1.22, -0.86, 0.78), 2.8), # cl.11 no blood, no scab (top-down)
+    ('Shot12_payoff',     35, (0.25, 0.85, 1.05), (0.25, -0.70, 0.85), None),  # cl.12 paper beats knife
+    ('Shot13_loop',       50, (0.15, 0.75, 1.22), (0.20, -0.70, 0.90), None),  # cl.13 loop seam = shot 1 framing
 ]
 CAMS = {}
 for nm, lens, pos, tgt, fs in SHOTS:
@@ -361,7 +414,7 @@ for nm, lens, pos, tgt, fs in SHOTS:
 
 # hook camera push-in: 15% dolly toward the target over f0 -> f120 (eased, Bezier default)
 cam1 = CAMS['Shot01_hook']
-p0 = Vector(cam1.location); tgt1 = Vector((0.15, -0.75, 0.95))
+p0 = Vector(cam1.location); tgt1 = Vector((0.20, -0.70, 0.90))
 p1 = p0 + (tgt1 - p0) * 0.15
 cam1.location = p0; key(cam1, 0)
 cam1.location = p1; key(cam1, 120)
