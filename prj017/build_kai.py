@@ -47,9 +47,9 @@ def sym(**kw):
 
 EXPR = {
     "neutral": sym(mouthSmile_=0.12),
-    "wince": sym(eyeWide_=0.5, browInnerUp=0.9, browOuterUp_=0.6, jawOpen=0.4, mouthFunnel=0.2,
+    "wince": sym(eyeWide_=0.35, browInnerUp=0.9, browOuterUp_=0.6, jawOpen=0.55, mouthFunnel=0.2,
                  eyeSquint_=0.75, cheekSquint_=0.55, noseSneer_=0.35, mouthFrown_=0.5,
-                 mouthStretch_=0.3, browDown_=0.3, mouthLowerDown=0.25),
+                 mouthStretch_=0.3, browDown_=0.5, mouthLowerDown=0.25),
 }
 BOOST = 1.6
 
@@ -181,6 +181,16 @@ def ik_reach(side, target, pole):
     print(f"IK {side}: wrist->target { (wrist - T).length:.3f} m  wrist={tuple(round(v,2) for v in wrist)}")
     return wrist
 
+# v02 POLE_R: right-arm IK pole. v01 pole (0.4, 0, -1.0) drove the elbow DOWN
+# into the torso in the yanked pose (elbow buried at (0.28, -0.877, 0.765),
+# inside the tee — the "elbow gap" / detached-forearm look). This pole flares
+# the elbow OUT (+x) and FORWARD (+y), outside the torso, at every R pose.
+POLE_R = (1.0, 1.5, 0.0)
+
+def key_fingers(side, frame):
+    """key the index-finger chain so its aim is explicit per segment (v01 left
+    the f0 aim unkeyed, so it persisted silently across cuts)."""
+    D.key_bones(ARM, [f"finger1-{j}.{side}" for j in (1, 2, 3)], frame)
 def key_arm_bones(side, frame):
     D.key_bones(ARM, [f"{b}.{side}" for b in
                       ("shoulder01", "upperarm01", "upperarm02", "lowerarm01", "lowerarm02", "wrist")], frame)
@@ -196,12 +206,13 @@ for j in (1, 2, 3):
     pb = P.get(f"finger1-{j}.R")
     if pb:
         pb.rotation_mode = "XYZ"; pb.rotation_euler = (0, 0, 0)
-ik_reach("R", wrist_t, (0.4, 0.0, -1.0))
+ik_reach("R", wrist_t, POLE_R)
 # point the index finger at the paper: aim the knuckle bone (children follow straight)
 knuckle = ARM.matrix_world @ P["finger1-1.R"].head
 D.aim(ARM, P["finger1-1.R"], PAPER - knuckle)
 bpy.context.view_layer.update()
 key_arm_bones("R", 0)
+key_fingers("R", 0)
 # left arm f0: relaxed, hand near the lap
 ik_reach("L", (-0.02, -0.70, 0.58), (-0.4, 0.0, -1.0))
 key_arm_bones("L", 0)
@@ -210,17 +221,64 @@ tip = ARM.matrix_world @ P["finger1-3.R"].tail
 print(f"FINGERTIP->PAPER { (tip - PAPER).length:.3f} m  tip={tuple(round(v,2) for v in tip)}")
 
 # right arm f20: yanked back to the chest
-ik_reach("R", (0.10, -0.82, 0.95), (0.4, 0.0, -1.0))
+ik_reach("R", (0.10, -0.82, 0.95), POLE_R)
 key_arm_bones("R", 20)
 # hold the yanked pose to the end of the hook (f149) and until the loop reach starts (f828)
 key_arm_bones("R", 149)
 key_arm_bones("R", 828)
-ik_reach("R", wrist_t, (0.4, 0.0, -1.0))   # loop seam: reaching for the paper again
+ik_reach("R", wrist_t, POLE_R)   # loop seam: reaching for the paper again
 # re-aim the index finger at the paper for the loop reach
 knuckle = ARM.matrix_world @ P["finger1-1.R"].head
 D.aim(ARM, P["finger1-1.R"], PAPER - knuckle)
 bpy.context.view_layer.update()
 key_arm_bones("R", 860)
+key_fingers("R", 860)
+
+# ---------------------------------------------------------------- v02: S2 hover pose + S12 left-hand payoff pose
+# S2 (f69-137): the right hand returns to HOVER over the paper, fingertip
+# pointing DOWN at the cut line — the "fingertip macro" S2 promises (v01 had
+# no fingertip anywhere: the hand was at the chest from f20 on). The f68->f69
+# and f137->f138 snaps are hidden by the S1->S2 and S2->S3 cuts.
+HOVER_WRIST = Vector((0.21, -0.52, 0.85))
+CUTLINE = Vector((0.21, -0.50, 0.7535))
+ik_reach("R", HOVER_WRIST, (1.0, 0.5, 0.0))
+knuckle = ARM.matrix_world @ P["finger1-1.R"].head
+D.aim(ARM, P["finger1-1.R"], CUTLINE - knuckle)
+bpy.context.view_layer.update()
+key_arm_bones("R", 69)
+key_fingers("R", 69)
+key_arm_bones("R", 137)
+key_fingers("R", 137)
+# back to the yanked pose at f138 (snap hidden by the S2->S3 cut)
+ik_reach("R", (0.10, -0.82, 0.95), POLE_R)
+knuckle = ARM.matrix_world @ P["finger1-1.R"].head
+D.aim(ARM, P["finger1-1.R"], PAPER - knuckle)
+bpy.context.view_layer.update()
+key_arm_bones("R", 138)
+key_fingers("R", 138)
+
+# S12 payoff (f759-827): the LEFT hand raises to hold the PayoffPaper sheet
+# up at chest height (sheet's bottom edge at the wrist). The desk-rest pose is
+# re-keyed at f758 so the arm HOLDS still through S3/S11 — it has no other
+# keys after f0 and would otherwise drift across the f0->f759 span. Snaps at
+# f758->f759 and f827->f828 are hidden by the S11->S12 and S12->S13 cuts.
+ik_reach("L", (-0.32, -0.58, 0.76), (-0.4, 0.0, -1.0))
+key_arm_bones("L", 758)
+ik_reach("L", (0.05, -0.73, 0.88), (-0.8, 0.4, 0.2))
+key_arm_bones("L", 759)
+key_arm_bones("L", 827)
+ik_reach("L", (-0.32, -0.58, 0.76), (-0.4, 0.0, -1.0))
+key_arm_bones("L", 828)
+# PayoffPaper visible ONLY during S12 (f759-827); hidden on every other frame
+# so it never floats in mid-air in S1/S3/S13.
+_sheet = bpy.data.objects.get("PayoffPaper")
+if _sheet is not None:
+    for _f, _h in ((0, True), (758, True), (759, False), (827, False), (828, True)):
+        _sheet.hide_render = _h
+        _sheet.keyframe_insert(data_path="hide_render", frame=_f)
+    print("PAYOFFPAPER visibility keyed f759-827")
+else:
+    print("WARNING: PayoffPaper object not found — S12 staging incomplete")
 
 # ---------------------------------------------------------------- 5. wince + head tilt + blinks
 def set_expr_keys(frame, strength):
@@ -232,7 +290,7 @@ def set_expr_keys(frame, strength):
         k.value = min(1.0, want.get(k.name[4:], 0.0) * BOOST * strength)
         k.keyframe_insert("value", frame=frame)
 
-set_expr_keys(0, 0.65)     # wince already ON at frame 1 (event already happening)
+set_expr_keys(0, 0.8)     # wince already ON at frame 1 (event already happening) — v02: deeper at f0 (was 0.65)
 set_expr_keys(25, 1.0)     # deepens
 set_expr_keys(149, 1.0)    # hold through the hook
 set_expr_keys(899, 1.0)    # hold to the end (Kai is only on screen in shots 1 + 13)
@@ -259,6 +317,11 @@ for i, (f0, nm) in enumerate(zip(SLICES, SHOT_NAMES)):
     cam = bpy.data.objects[nm]
     mk = scene.timeline_markers.new(nm, frame=f0)   # marker camera binding = the shot switch
     mk.camera = cam
+    if i == 12:
+        # v02: NO push-in on Shot13 — it must sit EXACTLY at Shot01's f0
+        # position so the loop seam matches (v01 pushed 10% and f923 came out
+        # tighter than f0: non-waivable loop-seam FAIL).
+        continue
     if i > 0:  # 10% push-in over the slice (shot 1 already has its own f0->f120 push-in)
         tgt = next(c for c in cam.constraints if c.type == "TRACK_TO").target
         p0 = Vector(cam.location)
