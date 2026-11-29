@@ -113,9 +113,9 @@ M_COFFEE = mat('Coffee', (0.15, 0.08, 0.04), 0.4)
 M_SCREEN = mat('Screen', (0.15, 0.30, 0.45), 0.3, emission=(0.35, 0.65, 0.95), estr=1.2)
 M_BULB   = mat('Bulb', (1, 0.9, 0.7), 0.3, emission=(1.0, 0.85, 0.55), estr=3.0)
 M_SKY    = mat('Sky', (0.75, 0.85, 1.0), 0.9, emission=(0.75, 0.85, 1.0), estr=1.5)
-M_NERVE  = mat('Nerve', (0.9, 0.15, 0.10), 0.3, emission=(1.0, 0.15, 0.08), estr=4.0)
+M_NERVE  = mat('Nerve', (1.0, 0.08, 0.05), 0.3, emission=(1.0, 0.12, 0.05), estr=6.0)
 M_DERMIS = mat('Dermis', (0.85, 0.45, 0.40), 0.6)
-M_FAT    = mat('Fat', (0.95, 0.80, 0.45), 0.7)
+M_FAT    = mat('Fat', (0.85, 0.60, 0.22), 0.7)
 M_RUG    = mat('Rug', (0.45, 0.15, 0.15), 0.95)
 M_CORK   = mat('Cork', (0.70, 0.55, 0.35), 0.9)
 M_MUSTARD= mat('Mustard', (0.80, 0.62, 0.20), 0.8)
@@ -141,6 +141,10 @@ box('PosterArt', (-0.95, -1.385, 1.75), (0.15, 0.005, 0.20), M_TEAL)
 box('DeskTop', (0, -0.75, 0.74), (0.85, 0.425, 0.02), M_DESK)
 for lx, ly in ((-0.78, -0.40), (0.78, -0.40), (-0.78, -1.10), (0.78, -1.10)):
     box('DeskLeg', (lx, ly, 0.36), (0.025, 0.025, 0.36), M_DARK)
+# v03: desk FRONT panel (modesty panel) — blocks the sightline to Kai's legs
+# from the S1/S2/S3 cameras (v02: legs dominated the lower third of S3).
+# Top at z 0.72 (just below the desk top 0.72-0.76) so it never blocks a desk shot.
+box('DeskFront', (0, -0.335, 0.55), (0.85, 0.015, 0.42), M_DESK)  # v03r3: 0.42 m tall (was 0.21) — box() scale IS the full size (cube size=1), so the old panel only spanned z 0.425..0.635 and the knees showed OVER it in S1/S3 (sightline z 0.737-0.749). Now spans z 0.34..0.76, top flush with the desk top (0.75), blocks the knees from S1/S3
 box('ChairSeat', (0.15, -1.12, 0.46), (0.22, 0.20, 0.03), M_DARK)
 box('ChairBack', (0.15, -1.30, 0.75), (0.22, 0.03, 0.30), M_DARK)
 for lx, ly in ((-0.03, -1.27), (0.33, -1.27), (-0.03, -0.97), (0.33, -0.97)):
@@ -157,8 +161,18 @@ box('CutLine', (0.21, -0.50, 0.7535), (0.025, 0.002, 0.0008), M_RED, rot=(0, 0, 
 # = high contrast). v02r1 had it flat on the tan desk, where it read as a thin
 # grey line and was invisible in S1/S3/S12. Blade diagonal, handle clear of
 # the CutLine (0.21, -0.50) and of the S2 fingertip.
-box('KnifeBlade', (0.13, -0.60, 0.754), (0.09, 0.016, 0.0018), M_STEEL, rot=(0, 0, 0.5))
-box('KnifeHandle', (0.20, -0.56, 0.757), (0.045, 0.016, 0.010), M_DARK, rot=(0, 0, 0.5))
+box('KnifeBlade', (0.09, -0.61, 0.754), (0.09, 0.016, 0.0018), M_STEEL, rot=(0, 0, 0.5))  # v03: moved LEFT (0.13->0.09) — the blade lay under Kai's hand in the S1 macro (Gate 0 A1, 3/5 occluded by Kai_body); now beside the paper, clear of the hand, still in the macro frame
+box('KnifeHandle', (0.16, -0.57, 0.757), (0.045, 0.016, 0.010), M_DARK, rot=(0, 0, 0.5))  # v03: moved with the blade (0.20->0.16)
+# v03: PAIN METER (S3 split composition — paper left, knife right, meter between
+# them: the question "why does the smallest cut hurt the most?" made visible).
+# Vertical gauge, white face, red zone at the top, needle pointing UP into it.
+# v03r2: moved to world x=0.0 (was 0.38) — image right = world -X, so the
+# meter at x=0.38 fell OFF the left edge of S3 (x -4..0.8%); at x=0.0 it
+# lands on the frame's right side (x~73%), between the knife and the edge.
+box('PainMeter', (0.0, -0.62, 0.815), (0.026, 0.016, 0.13), M_WHITE)  # v03r4: 2x BIGGER (was 0.013x0.008x0.065) — at 1x it was ~5% wide in the S3 frame, unreadably small as a "pain meter". 2x = ~10% wide, 28% tall in S3 (S3B: 5.1% wide, 14.1% high at 1x — the 2x meter reads as a gauge, not a speck)
+box('PainMeterRed', (0.0, -0.62, 0.88), (0.028, 0.018, 0.036), M_RED)
+box('PainMeterNeedle', (0.0, -0.615, 0.845), (0.004, 0.004, 0.09), M_DARK, rot=(0.5, 0, 0))
+sph('PainMeterDot', (0.0, -0.62, 0.79), 0.012, M_RED)
 # 4 mug + coaster
 cyl('Coaster', (-0.70, -0.95, 0.7515), 0.05, 0.003, M_CORK)
 cyl('Mug', (-0.70, -0.95, 0.795), 0.04, 0.09, M_TERRAC)
@@ -199,22 +213,84 @@ box('Notebook', (-0.55, -0.88, 0.755), (0.09, 0.12, 0.006), M_MUSTARD, rot=(0, 0
 box('TapeBase', (0.58, -0.50, 0.761), (0.03, 0.018, 0.012), M_BLUE)
 cyl('TapeRoll', (0.58, -0.50, 0.772), 0.014, 0.012, M_WHITE, rot=(math.pi/2, 0, 0))
 # 14 scissors
-box('ScissorA', (-0.10, -0.95, 0.753), (0.05, 0.008, 0.0015), M_STEEL, rot=(0, 0, 0.5))
-box('ScissorB', (-0.10, -0.95, 0.754), (0.05, 0.008, 0.0015), M_STEEL, rot=(0, 0, -0.5))
-torus('ScissorH1', (-0.13, -0.97, 0.754), 0.008, 0.002, M_RED, rot=(math.pi/2, 0, 0))
-torus('ScissorH2', (-0.07, -0.93, 0.754), 0.008, 0.002, M_RED, rot=(math.pi/2, 0, 0))
+# v03: scissors moved OFF the SawPaper to the desk's back-right (0.08,-0.92)
+# — they were lying ON SawPaperR (-0.10,-0.95) and Gate 0 A1 showed them
+# occluding 3/5 of the paper's sample points, and scissors on the paper imply
+# "slicing", which cl.6 ("It tears, it doesn't slice") contradicts.
+box('ScissorA', (0.08, -0.92, 0.753), (0.05, 0.008, 0.0015), M_STEEL, rot=(0, 0, 0.5))
+box('ScissorB', (0.08, -0.92, 0.754), (0.05, 0.008, 0.0015), M_STEEL, rot=(0, 0, -0.5))
+torus('ScissorH1', (0.05, -0.94, 0.754), 0.008, 0.002, M_RED, rot=(math.pi/2, 0, 0))
+torus('ScissorH2', (0.11, -0.90, 0.754), 0.008, 0.002, M_RED, rot=(math.pi/2, 0, 0))
 # 17 pencil
 cyl('Pencil', (-0.35, -0.60, 0.752), 0.0035, 0.09, M_YELLOW, rot=(math.pi/2, 0, 1.2))
 # 19 sticky-note pad + 20 eraser (v02: foreground props for the wide shots — world density)
 box('StickyNotes', (-0.05, -0.45, 0.754), (0.038, 0.038, 0.004), M_YELLOW, rot=(0, 0, 0.2))
 box('Eraser', (0.30, -0.48, 0.754), (0.02, 0.01, 0.006), M_WHITE, rot=(0, 0, -0.3))
+# v03: paperclip — S2's A3 prop count was 2 < 3 (only CutLine + Eraser visible;
+# the LooseSheet is under the hand and the knife sits half behind it). A small
+# clip on the desk beside the paper gives S2 its third visible prop group.
+torus('PaperClip', (0.25, -0.55, 0.753), 0.012, 0.0025, M_STEEL, rot=(math.pi/2, 0, 0.4))  # v03: moved (0.32,-0.62)->(0.28,-0.60)->(0.25,-0.55) — the S2 frame's left edge at that depth is ~world x 0.305; at (0.28,-0.60) it still sat at x -10.7..2.1% (mostly off-frame). (0.25,-0.55) puts it near the Eraser (0.30,-0.48, x 4.7-16.2%) but 0.086m away (a separate A3 group, >0.05m) and clear of the hand (the centre-ray passes 0.06m right of the fingers, unlike the KnifeBlade whose centre is occluded by the hand)
 # 21 payoff paper (v02): A4 sheet held up by Kai's LEFT hand in S12 only —
 # hidden on all other frames via hide_render keys in build_kai.py.
 box('PayoffPaper', (0.05, -0.70, 1.02), (0.105, 0.0005, 0.1485), M_PAPER, rot=(0.08, 0, 0.06))
 # 18 saw-edge paper (macro subject for shots 5-6): jagged fibre edge
-box('SawPaper', (-0.15, -0.98, 0.752), (0.11, 0.06, 0.0008), M_PAPER, rot=(0, 0, 0.35))
+# v03: SPLIT into two halves for the S6 tear animation (v02: one static paper,
+# S6 was a near-duplicate of S5 — the tear was never animated). Halves keyed
+# closed f345 -> separated ~4 cm along the paper's long axis by f413; 5 fibre
+# strands stretch across the gap. Teeth 0-3 move with the left half, 4-6 with
+# the right. In S5 (f276-344) the halves sit closed = one paper (hairline seam).
+box('SawPaperL', (-0.2016, -0.9989, 0.752), (0.055, 0.06, 0.0008), M_PAPER, rot=(0, 0, 0.35))
+box('SawPaperR', (-0.0984, -0.9611, 0.752), (0.055, 0.06, 0.0008), M_PAPER, rot=(0, 0, 0.35))
 for i in range(7):
     cone(f'SawTooth{i}', (-0.19 + i*0.013, -0.945, 0.753), 0.004, 0.012, M_PAPER, rot=(math.pi/2, 0, 0.35))
+# tear fibres: thin strands along the split line (paper long axis, 0.35 rad);
+# cylinder axis -> (0.939, 0.343, 0) needs rot (90deg X, 0, 0.35+90deg).
+for i in range(5):
+    cyl(f'TearFibre{i}', (-0.15 + (i - 2) * 0.00343, -0.98 - (i - 2) * 0.00939, 0.753),
+        0.0012, 0.02, M_PAPER, rot=(math.pi/2, 0, 0.35 + math.pi/2))
+# v03: MICROSCOPE (S5 — "Under a microscope, it's a saw" must SHOW one).
+# Base + pillar + angled tube + eyepiece + objective, standing beside the
+# SawPaper at (-0.26, -1.00), tube reaching over the paper.
+# v03r2: shrunk ~30% and lowered (was 0.16 m tall, 52% of the S5 frame and
+# clipped at the top/right). Pillar 0.15->0.09, tube 0.10->0.07, tube steeper
+# (0.6->0.9 rad from vertical) so the eyepiece sits lower.
+# v03: microscope REVERTED to the far-left position (base (-0.28,-1.02)).
+# The right-side move (0.02,-0.95) put it in Kai's RIGHT arm's line of sight
+# (Gate 0 A1, 5/5 occluded by the suit) AND off the left edge of the S5
+# frame (image right = world -X, so a larger world x falls further left).
+# The far-left spot is correct for framing (Microscope 66-96% on the frame's
+# right); the occlusion is fixed by the S5 camera going STEEP TOP-DOWN
+# (below), whose ray drops straight onto the desk and misses both arms.
+box('MicroscopeBase', (-0.25, -0.98, 0.756), (0.014, 0.012, 0.003), M_DARK)  # v03r5: MOVED to the paper's LEFT (-0.25,-0.98) at the paper's DEPTH + shrunk to 0.5x. The v03r4 foreground microscope (base (-0.05,-0.75), 0.55m from the S5 camera vs the paper at 0.85m) was a big BLURRED blob dominating the frame (f/8 DOF +-0.08m cannot cover a 0.30m depth gap). At the paper's depth the microscope is IN FOCUS (same DOF as the paper) and small (0.5x) so it reads as a supporting prop, not the hero. The ray from the S5 camera (0.30,-0.30,1.00) to (-0.25,-0.98,0.80) clears the L elbow by 0.058m (computed) — Gate 0 A1 verifies. (The front-strip position was the only one that satisfied occlusion+framing, but it put the prop in the foreground where no f-stop keeps it sharp — a geometry lesson: a prop must sit at the hero's depth to be sharp.)
+cyl('MicroscopePillar', (-0.26, -0.985, 0.772), 0.003, 0.045, M_DARK)
+cyl('MicroscopeTube', (-0.22, -0.965, 0.795), 0.0045, 0.035, M_STEEL, rot=(0.9, 0.2, 0))
+cyl('MicroscopeEyepiece', (-0.235, -0.97, 0.81), 0.0025, 0.009, M_SCREEN, rot=(0.9, 0.2, 0))
+cyl('MicroscopeObjective', (-0.205, -0.96, 0.785), 0.0025, 0.008, M_DARK, rot=(0.9, 0.2, 0))
+# v03: S6 TEAR keyframes — halves + teeth closed f345, separated f413
+# (separation 0.04 m along the paper long axis (0.939, 0.343)); fibres stretch
+# 3x and thin to half. S5 (f276-344) shows the closed paper.
+def _tear_key(name, frame, loc=None, scale=None):
+    o = bpy.data.objects[name]
+    if loc is not None:
+        o.location = loc
+    if scale is not None:
+        o.scale = scale
+    if loc is not None:
+        o.keyframe_insert(data_path='location', frame=frame)
+    if scale is not None:
+        o.keyframe_insert(data_path='scale', frame=frame)
+_tear_key('SawPaperL', 345, loc=(-0.2016, -0.9989, 0.752))
+_tear_key('SawPaperL', 413, loc=(-0.2204, -1.0058, 0.752))
+_tear_key('SawPaperR', 345, loc=(-0.0984, -0.9611, 0.752))
+_tear_key('SawPaperR', 413, loc=(-0.0796, -0.9542, 0.752))
+for i in range(7):
+    _sx = -0.0188 if i < 4 else 0.0188
+    _sy = -0.0069 if i < 4 else 0.0069
+    _tear_key(f'SawTooth{i}', 345, loc=(-0.19 + i * 0.013, -0.945, 0.753))
+    _tear_key(f'SawTooth{i}', 413, loc=(-0.19 + i * 0.013 + _sx, -0.945 + _sy, 0.753))
+for i in range(5):
+    _tear_key(f'TearFibre{i}', 345, scale=(1, 1, 1))
+    _tear_key(f'TearFibre{i}', 413, scale=(0.5, 0.5, 3.0))
 
 # ---------------------------------------------------------------- side stool + fingertip cross-section (shots 7-11 subjects)
 # v02: stool ENLARGED (0.34 x 0.26) so the XS disc + palm comparison disc + gauge
@@ -230,18 +306,21 @@ cyl('XS_Fat', (1.22, -0.86, 0.779), 0.09, 0.012, M_FAT)
 box('XS_Cut', (1.22, -0.86, 0.783), (0.03, 0.004, 0.008), M_RED)
 # v02: nerve dots RAISED to z=0.792 (v01: z=0.775, buried inside the fat layer
 # 0.773-0.785, invisible) + BIGGER (r=0.009) so they read at phone size.
+# v03: BIGGER again (r=0.012) + brighter (M_NERVE estr 6.0) — S10 legibility.
 for i, (nx, ny) in enumerate(((-0.04, -0.03), (0.0, -0.04), (0.04, -0.02), (-0.02, 0.02), (0.03, 0.03), (0.0, 0.0), (-0.05, 0.01), (0.05, -0.05))):
-    sph(f'Nerve{i}', (1.22 + nx, -0.86 + ny, 0.792), 0.009, M_NERVE)
+    sph(f'Nerve{i}', (1.22 + nx, -0.86 + ny, 0.792), 0.012, M_NERVE)
 # v02: glowing nerve FIBRES across the disc top (S7/S10 "nerves" legibility)
 for i, ang in enumerate((0.3, 1.2, 2.1)):
     cyl(f'NerveFibre{i}', (1.22, -0.86, 0.79), 0.002, 0.11, M_NERVE, rot=(math.pi/2, 0, ang))
 # depth gauge beside it: ruler + green "perfect depth" marker
 # v02: WIDER (0.015) + taller (0.12) + tick marks + mark moved to the dermis
 # level (z=0.767, was 0.815) + repositioned ON the stool at (1.44, -0.78).
-box('Gauge', (1.44, -0.78, 0.80), (0.015, 0.02, 0.12), M_WHITE)
-for i, gz in enumerate((0.76, 0.78, 0.80, 0.82)):
-    box(f'GaugeTick{i}', (1.44, -0.78, gz), (0.018, 0.004, 0.002), M_DARK)
-box('GaugeMark', (1.44, -0.78, 0.767), (0.02, 0.024, 0.008), M_GREEN)
+# v03: BIGGER again (0.04 wide x 0.30 tall, 6 ticks) — S9 legibility; the mark
+# stays at the dermis level (z=0.767) because it marks the cut depth.
+box('Gauge', (1.44, -0.78, 0.85), (0.02, 0.025, 0.15), M_WHITE)
+for i, gz in enumerate((0.76, 0.79, 0.82, 0.85, 0.88, 0.91)):
+    box(f'GaugeTick{i}', (1.44, -0.78, gz), (0.024, 0.004, 0.002), M_DARK)
+box('GaugeMark', (1.44, -0.78, 0.767), (0.026, 0.03, 0.01), M_GREEN)
 # palm comparison disc (v02): SMALL disc beside the XS disc — 2 DIM dots vs the
 # fingertip disc's 8 BRIGHT dots = the density comparison S8 promises.
 # (v01 PalmSlab floated off the stool at (1.25, -1.15); replaced by this disc.)
@@ -252,10 +331,24 @@ for i, (nx, ny) in enumerate(((-0.02, 0.0), (0.02, 0.0))):
 torus('Magnifier', (1.38, -0.75, 0.755), 0.035, 0.004, M_DARK, rot=(0, 0, 0))
 cyl('MagnifierGlass', (1.38, -0.75, 0.756), 0.032, 0.002, M_SCREEN)
 cyl('MagnifierHandle', (1.33, -0.72, 0.755), 0.005, 0.08, M_DARK, rot=(math.pi/2, 0, 0.6))
+# v03: stool props — mechanism shots need >=3 prop groups each (v02: 1 prop).
+# Ruler + pencil + vial sit ON the stool near the XS disc, inside the S7/S10/S11 framings.
+# v03r2: moved to the stool's RIGHT side (world x 1.35-1.42, was 1.05-1.40
+# left/back) — image right = world -X, so left-side props fall off the
+# RIGHT edge of the S8/S9 wide shots; right-side props land on the image
+# LEFT (x~10-30%), filling the empty half. All clear of the disc (x<=1.31).
+box('StoolRuler', (1.28, -0.75, 0.752), (0.075, 0.012, 0.0015), M_YELLOW, rot=(0, 0, 0))  # v03: moved to the stool's FRONT strip (1.28,-0.75) — the back strip (1.28,-0.97) sat BEHIND the XS disc, and the front-above S8 camera's ray to it crossed the disc's top (Gate 0 A1, 5/5 by XS_Fat). The front strip (y -0.73..-0.77) is IN FRONT of the disc (which ends at y -0.77), so the ray reaches it without crossing the disc; clear of the Magnifier (1.38,-0.75) by 0.10m and the PalmDisc (1.39,-0.86) by 0.11m in y
+cyl('StoolPencil', (1.36, -0.70, 0.752), 0.0035, 0.12, M_TERRAC, rot=(math.pi/2, 0, 1.0))
+cyl('StoolVial', (1.40, -0.95, 0.775), 0.014, 0.05, M_SCREEN)
+cyl('StoolVialCap', (1.40, -0.95, 0.803), 0.015, 0.008, M_DARK)
 
 # ---------------------------------------------------------------- lighting
 w = bpy.data.worlds.new('World'); scene.world = w; w.use_nodes = True
-w.node_tree.nodes['Background'].inputs[0].default_value = (0.05, 0.045, 0.04, 1)
+# v03: world background = the permitted BLUE void (0.32,0.64,0.87), not black.
+# Gate 0 A4 failed on the old near-black (0.05,0.045,0.04, lum 0.046) — any
+# uncovered frame area read as black void. The blue backdrops are geometry;
+# the world itself must also be blue so the void is blue everywhere.
+w.node_tree.nodes['Background'].inputs[0].default_value = (0.32, 0.64, 0.87, 1)
 w.node_tree.nodes['Background'].inputs[1].default_value = 0.35
 sun = bpy.data.lights.new('Sun', 'SUN'); sun.energy = 3.0; sun.angle = 5.0
 sun.color = (1.0, 0.85, 0.65)
@@ -278,12 +371,16 @@ lo.location = (-0.70, -0.60, 0.90)
 # v02 round 2: widened 0.20 -> 0.50 so it fills the S7-S11 backgrounds (r1 read
 # as a narrow blue column with black void either side).
 M_BACKDROP = mat('BackdropBlue', (0.32, 0.64, 0.87), 0.9)
-box('BackdropBlue', (1.25, -1.38, 0.75), (0.50, 0.01, 0.75), M_BACKDROP)
+# v03: widened 0.50 -> 0.80 (scale) + taller, to close the black void at S8-left
+# and S9-top-right (v02: 0.50-wide backdrop left black gaps either side).
+box('BackdropBlue', (1.25, -1.38, 0.90), (0.80, 0.01, 0.90), M_BACKDROP)
 # v02 round 2: blue backdrop behind the DESK — covers the shadowed floor gap
 # between the desk's far edge (y=-1.0) and the back wall (y=-1.42), which
 # rendered as a black band across S1/S3/S5/S6. Low (z 0.4-1.3) so it reads as
 # a backsplash, not a panel; the wall clock/poster above z 1.3 stay visible.
-box('BackdropDesk', (0.0, -1.35, 0.85), (1.4, 0.01, 0.9), M_BACKDROP)
+# v03: widened 1.4 -> 1.8 (scale) so the desk backsplash covers the full width
+# behind the desk in the S1/S3 wides (v02: black bands at the frame edges).
+box('BackdropDesk', (0.0, -1.35, 0.85), (1.8, 0.01, 0.9), M_BACKDROP)
 # v02: stool fill (lifts the mechanism area) + desk front fill (lifts the black
 # band behind the desk in the wide shots). Modest energies — look stays v01.
 stool_fill = bpy.data.lights.new('StoolFill', 'AREA'); stool_fill.shape = 'DISK'
@@ -372,13 +469,20 @@ mouth.scale = (0.026*1.15, 0.003, 0.007*1.4); key(mouth, 0, 'scale')
 mouth.scale = (0.026*1.3, 0.003, 0.007*1.8); key(mouth, 25, 'scale')
 
 # ---------------------------------------------------------------- 13 shot cameras (one per script clause)
-def shot_cam(name, lens, pos, target_loc, fstop=None):
+def shot_cam(name, lens, pos, target_loc, fstop=None, focus_loc=None):
     tgt = empty(name + '_Target', target_loc, size=0.04)
     cam_data = bpy.data.cameras.new(name)
     cam_data.lens = lens
     if fstop:
         cam_data.dof.use_dof = True
-        cam_data.dof.focus_object = tgt
+        # v03: focus_loc overrides the framing target — the focus plane must sit
+        # ON the subject (S2: fingertip, not the paper plane; v02 focused the
+        # paper and the hand 5-8 cm nearer went soft).
+        if focus_loc is not None:
+            foc = empty(name + '_Focus', focus_loc, size=0.03)
+            cam_data.dof.focus_object = foc
+        else:
+            cam_data.dof.focus_object = tgt
         cam_data.dof.aperture_fstop = fstop
     cam = bpy.data.objects.new(name, cam_data)
     scene.collection.objects.link(cam)
@@ -388,36 +492,64 @@ def shot_cam(name, lens, pos, target_loc, fstop=None):
     return cam, tgt
 
 SHOTS = [
-    # (name, lens, pos, target, fstop) — clause order from the PRJ-017 draft script
-    # v02 changes: S1 tighter (fingertip larger) + knife in frame; S3 closer/higher
-    # (feet out of frame); S5/S6 moved to the front-right diagonal — v01 position
-    # put Kai's LEFT arm 0.15 m in front of the lens (the brown blur); f/4 for DOF;
-    # S7-S11 re-aimed at the moved XS disc (1.22, -0.86) with DISTINCT framings;
-    # S12 re-staged for the payoff (held paper + knife); S13 = S1 framing exactly.
-    ('Shot01_hook',       50, (0.15, 0.75, 1.22), (0.20, -0.70, 0.90), None),   # cl.1 yelp — Kai yanks finger back
-    ('Shot02_fingertip',  85, (0.30, 0.10, 1.12), (0.21, -0.50, 0.76), 4.0), # cl.2 barely visible cut (r3: pulled back + right — hand and paper at near-equal distance, fingertip + cut line centred)
-    ('Shot03_split',      50, (0.0, 1.05, 1.30),  (0.30, -0.62, 0.90), None),  # cl.3 paper vs knife (r2: 50mm — feet out)
-    ('Shot04_edge',       85, (-0.10, -0.05, 1.00), (0.16, -0.56, 0.752), 2.8),# cl.4 paper looks smooth
-    ('Shot05_saw',        100, (0.18, -0.48, 0.88), (-0.15, -0.95, 0.753), 4.0), # cl.5 microscope: a saw
-    ('Shot06_tear',       85, (0.18, -0.48, 0.88), (-0.15, -0.95, 0.753), 4.0),  # cl.6 tears, doesn't slice
-    ('Shot07_nerves',     85, (1.25, -0.20, 1.05), (1.22, -0.86, 0.78), 2.8),  # cl.7 packed with sensors
-    ('Shot08_density',    50, (1.31, 0.05, 1.20), (1.31, -0.86, 0.77), None),  # cl.8 fingertip bright, palm dim
-    ('Shot09_depth',      50, (1.70, -0.20, 1.10), (1.33, -0.82, 0.79), 4.0),  # cl.9 perfect depth (r2: 50mm f/4, pulled back — gauge sharp + disc in frame)
-    ('Shot10_firing',     100, (1.05, -0.35, 0.90), (1.22, -0.86, 0.78), 2.8),# cl.10 nerves firing, intact
-    ('Shot11_noscab',     85, (1.22, -0.86, 1.45), (1.22, -0.86, 0.78), 2.8), # cl.11 no blood, no scab (top-down)
-    ('Shot12_payoff',     35, (0.25, 0.85, 1.05), (0.25, -0.70, 0.85), None),  # cl.12 paper beats knife
-    ('Shot13_loop',       50, (0.15, 0.75, 1.22), (0.20, -0.70, 0.90), None),  # cl.13 loop seam = shot 1 framing
+    # (name, lens, pos, target, fstop, focus_loc) — clause order from the
+    # PRJ-017 draft script. focus_loc (v03) overrides the framing target for
+    # the DOF focus plane: the focus must sit ON the subject, not the paper.
+    # v03r3 (diag_v03.py rounds 6-9 + EEVEE f0): S1 re-boarded AGAIN to a 50mm
+    # MACRO + DOLLY-OUT. The 28mm two-shot was still a MEDIUM TABLEAU (EEVEE
+    # f0: hand 7% wide, legs fill the bottom quarter, face reads neutral not
+    # pain) — it is NOT a fingertip macro and fails the A8 hook bar + the
+    # flinch test. A 50mm close-up cannot hold the face too (hand/face are
+    # 42 deg apart; a 50mm sees 27 deg), so S1 is a MOVE: f0 macro on the
+    # fingertip, dolly-out + tilt-up + rack focus to the medium reaction
+    # framing by f30 (face + yanked hand). S13 = S1's f0 macro exactly (loop).
+    ('Shot01_hook',       50, (0.37, -0.22, 1.13), (0.15, -0.56, 0.78), 16.0, (0.15, -0.59, 0.76)),   # cl.1 yelp — fingertip MACRO + dolly-out to the reaction (v03r4: 3/4 TOP-DOWN macro — the v03r3 macro (0.20,-0.10,1.00) was DOMINATED by the tee (the torso sits directly behind the hand on that sightline and fills the top 60% of the frame). The top-down (camera front-right, looking down-left at 45deg) puts the DESK behind the hand, not the torso. Hand 24.9% wide, CutLine IN, KnifeBlade IN, LooseSheet 68% IN (S1M3 diagnostic). f/16: the CutLine sits 7 cm in front of the fingertip)
+    ('Shot02_fingertip',  85, (0.50, 0.05, 1.30), (0.19, -0.53, 0.78), 8.0, (0.21, -0.50, 0.754)), # cl.2 barely visible cut (v03: focus ON fingertip)
+    ('Shot03_split',      35, (0.15, -0.02, 1.05), (0.15, -0.76, 0.97), 5.6, None), # cl.3 paper vs knife + pain meter (v03 re-board; v03r4 35mm TIGHT (was 28mm) — the 28mm let the legs dominate the lower third and the PainMeter was unreadably small. 35mm + target (0.15,-0.76,0.97): face 39.3% wide IN, LooseSheet 41% IN, KnifeBlade IN, PainMeter IN, knees OUT (below the frame) (S3B diagnostic))
+    ('Shot04_edge',       85, (-0.10, -0.05, 1.00), (0.16, -0.56, 0.752), 2.8, None),# cl.4 paper looks smooth (kept from v01)
+    ('Shot05_saw',        85, (0.30, -0.30, 1.00), (-0.15, -0.95, 0.73), 8.0, None), # cl.5 microscope: a saw (v03r6: target z 0.70->0.73 — the v03r5 tilt-down overshot: the paper sat at y 58-72% (above centre) and the bottom 60% of the frame was empty desk. At z 0.73 the paper sits at y ~50-65% (more centred) and the dead desk drops to ~35% of the frame, while the FOV top (z ~0.90) still sits below the L arm's top (0.96). The microscope is at the paper's depth (0.5x, left of the paper) so it stays in focus; the R arm is on the LAP now (out of the frame)
+    ('Shot06_tear',       55, (0.0, -0.35, 1.00), (-0.15, -0.95, 0.753), 8.0, None), # cl.6 tears, doesn't slice (v03r11: 55mm CLOSE macro at (0.0,-0.35,1.00), 0.65m from the paper — the v03r10 70mm macro (0.0,-0.20,1.00) STILL showed a huge diagonal arm: it is the L SHOULDER/UPPER ARM (not the R arm — the R shoulder is 39deg off-axis, OUT; the L shoulder sits almost directly ABOVE the paper (only 0.07m right, 0.04m forward, 0.21m above it), so from any camera looking down at the paper it sits 11-13deg off-axis, just inside a 70mm FOV (14.4deg vert). Pulling the camera BACK reduces the off-axis angle (worse); the fix is to move it CLOSER (0.65m) so the L shoulder is 20.9deg off-axis — outside a 55mm FOV (18.1deg vert) — while the 55mm frame (0.284m wide) still fits the 0.23m torn span at 81%. The paper height (~15% of frame) clears the A2 8% bar; the DOF at 55mm f/8 (0.53-0.77m) covers the paper (0.65m) + the microscope (0.70m). No Kai in the shot — the tear IS the shot
+    ('Shot07_nerves',     85, (1.25, -0.20, 1.05), (1.22, -0.86, 0.78), 2.8, None),  # cl.7 packed with sensors
+    ('Shot08_density',    50, (1.31, 0.05, 1.20), (1.31, -0.86, 0.77), None, None),  # cl.8 fingertip bright, palm dim
+    ('Shot09_depth',      70, (1.75, -0.05, 1.12), (1.33, -0.82, 0.79), 5.6, None),  # cl.9 perfect depth (v03: 70mm, bigger gauge)
+    ('Shot10_firing',     85, (1.05, -0.30, 1.05), (1.22, -0.86, 0.792), 8.0, None),# cl.10 nerves firing, intact (v03: focus ON dots + f/8)
+    ('Shot11_noscab',     85, (1.22, -0.86, 1.45), (1.22, -0.86, 0.78), 2.8, None), # cl.11 no blood, no scab (top-down)
+    ('Shot12_payoff',     50, (0.0, 0.95, 1.25), (0.05, -0.70, 1.02), 5.6, None),  # cl.12 paper beats knife (v03r11: camera (0.30,0.95,1.25)->(0.0,0.95,1.25) FRONT-ON + target (0.25,-0.70,1.02)->(0.05,-0.70,1.02) (aim AT the paper). The v03r6-r9 S12 camera sat to the RIGHT (x 0.30), so the paper (x 0.05) projected to the frame's RIGHT edge (x 85%) while the L hand — which approaches from the left and sits 0.10m in front of the paper — projected ~25% LEFT of it by perspective, no matter how far right the wrist moved (x 0.25 still landed at image x 60%). From FRONT-ON the perspective shift vanishes (the hand and the paper share a sightline): the paper sits at frame centre (x ~50%), the hand directly below it gripping its bottom edge, the face above. The L wrist returns to x 0.05 (directly below the paper's centre). The R arm stays on the lap (out of frame); the soles stay out of frame)
+    ('Shot13_loop',       50, (0.37, -0.22, 1.13), (0.15, -0.56, 0.78), 16.0, (0.15, -0.59, 0.76)),  # cl.13 loop seam = S1's f0 macro framing exactly (v03r4 top-down macro; f/16 to match S1)
 ]
 CAMS = {}
-for nm, lens, pos, tgt, fs in SHOTS:
-    CAMS[nm], _ = shot_cam(nm, lens, pos, tgt, fs)
+for nm, lens, pos, tgt, fs, fl in SHOTS:
+    CAMS[nm], _ = shot_cam(nm, lens, pos, tgt, fs, focus_loc=fl)
 
-# hook camera push-in: 15% dolly toward the target over f0 -> f120 (eased, Bezier default)
+# hook camera DOLLY-OUT + RACK FOCUS (v03r3): frame 1 is a fingertip MACRO
+# (50mm, close on the hand/paper — the 28mm two-shot was a medium tableau,
+# hand 7% wide, and failed the flinch test + the A8 hook bar). The camera
+# dollies back/up over f0->f30 to the medium reaction framing (face + yanked
+# hand), while the target tilts up from the hand to the face and the focus
+# racks from the fingertip to the face. Eased (Bezier default). The old S1
+# 15% push-in is GONE — a dolly-IN on a macro start would drive the camera
+# into the desk. S13 sits at S1's f0 macro (no move) so the loop seam matches.
 cam1 = CAMS['Shot01_hook']
-p0 = Vector(cam1.location); tgt1 = Vector((0.20, -0.70, 0.90))
-p1 = p0 + (tgt1 - p0) * 0.15
-cam1.location = p0; key(cam1, 0)
-cam1.location = p1; key(cam1, 120)
+tgt1 = bpy.data.objects['Shot01_hook_Target']
+foc1 = bpy.data.objects['Shot01_hook_Focus']
+# f0 — macro on the fingertip (matches the SHOTS-list start position; v03r4
+# top-down: (0.37,-0.22,1.13) tgt (0.15,-0.56,0.78) foc fingertip (0.15,-0.59,0.76))
+cam1.location = Vector((0.37, -0.22, 1.13)); key(cam1, 0)
+tgt1.location = Vector((0.15, -0.56, 0.78)); key(tgt1, 0)
+foc1.location = Vector((0.15, -0.59, 0.76)); key(foc1, 0)
+# f30 — medium reaction framing (face + yanked hand), focus on the face.
+# v03r4 CLOSER: cam (0.18,0.10,1.20) tgt (0.14,-0.90,1.15) — the v03r3
+# reaction (0.18,0.20,1.25) left the face ~44% wide and the pain read as mild
+# concern (too small to read at phone size). Closer = face ~48% wide (S1R2).
+# The target is the face+HAND midpoint (0.14,-0.90,1.15), NOT the face
+# alone — targeting the face put the hand below the frame at f45/f68 (the
+# hand drops to the chest, 0.25 m below the face; a 50mm cannot hold both
+# if it aims at the face). The focus stays on the face (the wince).
+cam1.location = Vector((0.18, 0.10, 1.20)); key(cam1, 30)
+tgt1.location = Vector((0.14, -0.90, 1.15)); key(tgt1, 30)
+foc1.location = Vector((0.15, -0.94, 1.20)); key(foc1, 30)
+# hold the reaction framing to the end of S1 (f68)
+key(cam1, 68); key(tgt1, 68); key(foc1, 68)
 
 scene.camera = cam1
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
