@@ -36,7 +36,10 @@ def ik_reach(side, target, pole):
     wrist = ARM.matrix_world @ P["wrist." + side].head
     print(f"IK {side}: wrist->target {(wrist - T).length:.3f} m")
 
-# left hand rests flat on the desk, left of the paper
+# v04: UNCHANGED from v03 (-0.32,-0.58,0.76). The attempt to move the wrist
+# further left (-0.55,-0.55) FAILED — the arm's max reach is 0.519m and
+# that target is 0.697m from the shoulder (OUT OF REACH; the wrist floated
+# 0.181m short, 6cm above the desk). See build_kai.py for the full note.
 ik_reach("L", (-0.32, -0.58, 0.76), (-0.4, 0.0, -1.0))
 D.key_bones(ARM, [f"{b}.L" for b in
                   ("shoulder01", "upperarm01", "upperarm02", "lowerarm01", "lowerarm02", "wrist")], 0)
