@@ -50,6 +50,16 @@ EXPR = {
     "wince": sym(eyeWide_=0.35, browInnerUp=0.9, browOuterUp_=0.6, jawOpen=0.55, mouthFunnel=0.2,
                  eyeSquint_=0.75, cheekSquint_=0.55, noseSneer_=0.35, mouthFrown_=0.5,
                  mouthStretch_=0.3, browDown_=0.5, mouthLowerDown=0.25),
+    # v03: per-shot expressions. The v02 wince read as SHOCK (wide eyes, open
+    # mouth, head back) — the Layer 7 flinch test needs PAIN (squint/grimace,
+    # head forward). Question = puzzled brow for S3; triumph = smile for S12.
+    "pain": sym(eyeSquint_=0.9, cheekSquint_=0.8, browDown_=0.8, browInnerUp=0.1,
+                noseSneer_=0.5, mouthFrown_=0.85, mouthStretch_=0.5, jawOpen=0.25,
+                mouthLowerDown=0.1, eyeWide_=0.05),  # v03r4: jawOpen 0.1->0.25 + mouthFrown_ 0.7->0.85 — the v03r3 pain at f45 read as mild concern (the face was small AND the grimace was too closed-mouthed); a more open grimace reads as pain at phone size
+    "question": sym(browInnerUp=0.7, browOuterUp_=0.4, eyeWide_=0.3, mouthFrown_=0.2,
+                    jawOpen=0.05, eyeSquint_=0.1),
+    "triumph": sym(mouthSmile_=0.8, browInnerUp=0.5, eyeSquint_=0.5, cheekSquint_=0.6,
+                   jawOpen=0.15, browOuterUp_=0.4, eyeWide_=0.1),
 }
 BOOST = 1.6
 
@@ -195,6 +205,23 @@ def key_arm_bones(side, frame):
     D.key_bones(ARM, [f"{b}.{side}" for b in
                       ("shoulder01", "upperarm01", "upperarm02", "lowerarm01", "lowerarm02", "wrist")], frame)
 
+def aim_index_finger(target, side="R"):
+    """Aim the WHOLE index-finger chain at a target point (proximal->distal).
+
+    v03: aiming only finger1-1 leaves finger1-2/3 bent UP on the MPFB2 rest
+    curl (rotation_euler (0,0,0) is the rest curl, NOT straight) — the tip
+    lands 3 cm short/above the target (measured f69: tip 0.033 m from the
+    CutLine, finger1-3 pointing +0.16 in z). Aiming each segment at the
+    target in order, with a view-layer update between aims, puts the tip ON
+    the target (knuckle->target 0.103 m vs finger length 0.105 m).
+    v03r9: side parameter (default "R" — the existing R calls are unaffected;
+    the S12 L hand needs its fingers aimed UP at the paper's bottom edge)."""
+    for j in (1, 2, 3):
+        pb = P[f"finger1-{j}.{side}"]
+        head = ARM.matrix_world @ pb.head
+        D.aim(ARM, pb, target - head)
+        bpy.context.view_layer.update()
+
 # right arm f0: hand at the paper (fingertip touches the sheet edge)
 PAPER = Vector((0.16, -0.56, 0.755))
 # wrist target: 8 cm short of the paper along the reach direction (index finger bridges it)
@@ -207,10 +234,9 @@ for j in (1, 2, 3):
     if pb:
         pb.rotation_mode = "XYZ"; pb.rotation_euler = (0, 0, 0)
 ik_reach("R", wrist_t, POLE_R)
-# point the index finger at the paper: aim the knuckle bone (children follow straight)
-knuckle = ARM.matrix_world @ P["finger1-1.R"].head
-D.aim(ARM, P["finger1-1.R"], PAPER - knuckle)
-bpy.context.view_layer.update()
+# point the index finger at the paper: aim the WHOLE chain (v03 — aiming
+# only the knuckle leaves the tip 3 cm short on the MPFB2 rest curl)
+aim_index_finger(PAPER)
 key_arm_bones("R", 0)
 key_fingers("R", 0)
 # left arm f0: relaxed, hand near the lap
@@ -223,83 +249,162 @@ print(f"FINGERTIP->PAPER { (tip - PAPER).length:.3f} m  tip={tuple(round(v,2) fo
 # right arm f20: yanked back to the chest
 ik_reach("R", (0.10, -0.82, 0.95), POLE_R)
 key_arm_bones("R", 20)
+# HOLD the yanked arm + fingers through f68 (the end of S1). Without this,
+# the arm interpolates f20 -> f69 (the S2 hover pose) DURING S1, so the hand
+# drifts from the chest back down to the paper across f20-68 and exits the
+# bottom of the reaction frame by f68. The snap to the hover then lands on
+# the f68->f69 cut (hidden), where it belongs.
+key_arm_bones("R", 68)
+key_fingers("R", 68)
 # hold the yanked pose to the end of the hook (f149) and until the loop reach starts (f828)
 key_arm_bones("R", 149)
 key_arm_bones("R", 828)
 ik_reach("R", wrist_t, POLE_R)   # loop seam: reaching for the paper again
-# re-aim the index finger at the paper for the loop reach
-knuckle = ARM.matrix_world @ P["finger1-1.R"].head
-D.aim(ARM, P["finger1-1.R"], PAPER - knuckle)
-bpy.context.view_layer.update()
+# re-aim the index finger at the paper for the loop reach (whole chain, v03)
+aim_index_finger(PAPER)
 key_arm_bones("R", 860)
 key_fingers("R", 860)
 
-# ---------------------------------------------------------------- v02: S2 hover pose + S12 left-hand payoff pose
-# S2 (f69-137): the right hand returns to HOVER over the paper, fingertip
-# pointing DOWN at the cut line — the "fingertip macro" S2 promises (v01 had
-# no fingertip anywhere: the hand was at the chest from f20 on). The f68->f69
-# and f137->f138 snaps are hidden by the S1->S2 and S2->S3 cuts.
-HOVER_WRIST = Vector((0.21, -0.52, 0.85))
+# ---------------------------------------------------------------- v03: S2 fingertip-ON-the-line pose + S12 grip pose
+# S2 (f69-137): the right hand returns to the paper, fingertip TOUCHING the
+# CutLine — the "fingertip macro" S2 promises (v02: fingertip hovered 1 cm
+# above the paper and 2.1 cm right / 2.3 cm forward of the line — the "9%
+# from the red line" fail, and the depth gap is what broke the focus).
+# Wrist moved so the fingertip lands ON (0.21, -0.50, 0.754): v03r1 measured
+# the fingertip at (0.217, -0.482, 0.781) with the wrist at (0.189, -0.543,
+# 0.841) — offset (+0.028, +0.061, -0.060) — so one Newton step puts the wrist
+# at (0.182, -0.561, 0.814). Re-verified by diag_v03.py on the rebuilt .blend.
+# The f68->f69 and f137->f138 snaps are hidden by the S1->S2 and S2->S3 cuts.
+HOVER_WRIST = Vector((0.182, -0.561, 0.814))
 CUTLINE = Vector((0.21, -0.50, 0.7535))
 ik_reach("R", HOVER_WRIST, (1.0, 0.5, 0.0))
-knuckle = ARM.matrix_world @ P["finger1-1.R"].head
-D.aim(ARM, P["finger1-1.R"], CUTLINE - knuckle)
-bpy.context.view_layer.update()
+aim_index_finger(CUTLINE)
 key_arm_bones("R", 69)
 key_fingers("R", 69)
 key_arm_bones("R", 137)
 key_fingers("R", 137)
 # back to the yanked pose at f138 (snap hidden by the S2->S3 cut)
 ik_reach("R", (0.10, -0.82, 0.95), POLE_R)
-knuckle = ARM.matrix_world @ P["finger1-1.R"].head
-D.aim(ARM, P["finger1-1.R"], PAPER - knuckle)
-bpy.context.view_layer.update()
+aim_index_finger(PAPER)
 key_arm_bones("R", 138)
 key_fingers("R", 138)
+# v03r7b: REVERT — the L arm stays on the DESK (the lap move broke Gate 0
+# A1: the L sleeve, swinging down to the lap, occluded the S5 microscope
+# 5/5 and the S6 paper 3/5 — Kai_body at 0.653m/0.869m. The L arm's desk
+# pose (wrist (-0.32,-0.58,0.76)) keeps the sleeve clear of the S5/S6
+# rays. The R arm STAYS on the lap (it does not block the S5/S6 subjects,
+# which are on the left — its forearm is a framing element at the top,
+# not an occluder). The L arm's f276/f413 lap keys are REMOVED; the f758
+# re-key returns to the desk pose.
+ik_reach("R", (0.30, -0.70, 0.50), POLE_R)
+key_arm_bones("R", 276)
+key_fingers("R", 276)
+key_arm_bones("R", 413)
+key_fingers("R", 413)
 
 # S12 payoff (f759-827): the LEFT hand raises to hold the PayoffPaper sheet
-# up at chest height (sheet's bottom edge at the wrist). The desk-rest pose is
-# re-keyed at f758 so the arm HOLDS still through S3/S11 — it has no other
-# keys after f0 and would otherwise drift across the f0->f759 span. Snaps at
+# up at chest height. v03r6: the wrist goes 0.10m IN FRONT of the paper
+# (y -0.60 vs paper -0.70) and AT its bottom edge (z 0.95 vs edge 0.946),
+# AND 0.10m RIGHT of the paper's centre (x 0.15 vs paper 0.05) — the RIGHT
+# shift compensates for PERSPECTIVE: the S12 camera (0.30,0.95,1.25) is
+# close (1.68m) and to the right, so a hand 0.10m in front of the paper
+# (y -0.60 vs -0.70) projects ~25% LEFT of the paper in the image (the
+# v03r5 S12 had the L hand at x 45% while the paper sat at x 85%, even
+# though both were at world x 0.05 — the depth gap shifts the nearer hand
+# left). At x 0.15 the hand projects ONTO the paper (x ~85%), with the
+# fingers wrapping UP IN FRONT of the sheet. (v03r5 had the wrist at
+# (0.05,-0.60,0.95) — in front and at the edge, but at the paper's x, so
+# perspective pushed it left of the sheet.) The desk-rest pose is re-keyed
+# at f758 so the arm HOLDS still through S3/S11 — it has no other keys
+# after f0 and would otherwise drift across the f0->f759 span. Snaps at
 # f758->f759 and f827->f828 are hidden by the S11->S12 and S12->S13 cuts.
+# (v03r7b: the f758 re-key is the DESK pose (the L arm stays on the desk
+# through S5-S11 — the lap move broke Gate 0 A1, see above).)
 ik_reach("L", (-0.32, -0.58, 0.76), (-0.4, 0.0, -1.0))
 key_arm_bones("L", 758)
-ik_reach("L", (0.05, -0.73, 0.88), (-0.8, 0.4, 0.2))
+ik_reach("L", (0.05, -0.60, 0.88), (-0.8, 0.4, 0.2))  # v03r9: wrist BELOW the paper's bottom edge (z 0.88 vs edge 0.946), in front (y -0.60 vs paper -0.70), right of centre (x 0.15 vs 0.05) — the forearm sits BELOW the paper so it cannot occlude it (the v03r8 wrist at (0.25,-0.60,0.95) put a long horizontal forearm AT the paper's height, in front of it — Gate 0 A1: PayoffPaper 5/5 occluded). The FINGERS are aimed UP (at (0.15,-0.60,1.05)) so they reach up IN FRONT of the paper's bottom edge and visibly GRIP it (the v03r8 fingers were in the f0 desk pose, pointing DOWN, so they never touched the paper)
+aim_index_finger(Vector((0.05, -0.60, 1.05)), "L")
+key_arm_bones("L", 759)
+key_fingers("L", 759)
+key_arm_bones("L", 827)
+key_fingers("L", 827)
 key_arm_bones("L", 759)
 key_arm_bones("L", 827)
 ik_reach("L", (-0.32, -0.58, 0.76), (-0.4, 0.0, -1.0))
 key_arm_bones("L", 828)
+# v03r6: the RIGHT arm HOLDS its LAP rest through S12 (wrist
+# (0.30,-0.70,0.62) at f759 + f827) — it is OUT of the S12 frame (below
+# the desk, hidden by the DeskFront panel), so the payoff is cleanly the
+# L hand + paper + face. (The v03r5 PRESENTING pose is reverted: the R
+# hand's fingers are a fixed curl in this rig, so a raised hand read as a
+# creepy claw, not an open palm.) The snap back to the yank at f828 is
+# hidden by the S12->S13 cut.
+ik_reach("R", (0.30, -0.70, 0.50), POLE_R)
+key_arm_bones("R", 759)
+key_fingers("R", 759)
+key_arm_bones("R", 827)
+key_fingers("R", 827)
 # PayoffPaper visible ONLY during S12 (f759-827); hidden on every other frame
 # so it never floats in mid-air in S1/S3/S13.
 _sheet = bpy.data.objects.get("PayoffPaper")
 if _sheet is not None:
+    # Key BOTH hide_render and hide_viewport: Gate 0's raycast uses the
+    # view-layer depsgraph, which still contains a hide_render-only object,
+    # so the sheet (standing at (0.05,-0.70,1.02)) occluded the S5 SawPaper
+    # in the raycast even though it never renders outside S12.
     for _f, _h in ((0, True), (758, True), (759, False), (827, False), (828, True)):
         _sheet.hide_render = _h
+        _sheet.hide_viewport = _h
         _sheet.keyframe_insert(data_path="hide_render", frame=_f)
+        _sheet.keyframe_insert(data_path="hide_viewport", frame=_f)
     print("PAYOFFPAPER visibility keyed f759-827")
 else:
     print("WARNING: PayoffPaper object not found — S12 staging incomplete")
 
-# ---------------------------------------------------------------- 5. wince + head tilt + blinks
-def set_expr_keys(frame, strength):
+# ---------------------------------------------------------------- 5. expressions + head tilt + blinks (v03: per-shot)
+def set_expr_keys(frame, strength, recipe="wince"):
     kb = BODY.data.shape_keys.key_blocks
-    want = EXPR["wince"]
+    want = EXPR[recipe]
     for k in kb:
         if not k.name.startswith("!ex-"):
             continue
         k.value = min(1.0, want.get(k.name[4:], 0.0) * BOOST * strength)
         k.keyframe_insert("value", frame=frame)
 
-set_expr_keys(0, 0.8)     # wince already ON at frame 1 (event already happening) — v02: deeper at f0 (was 0.65)
-set_expr_keys(25, 1.0)     # deepens
-set_expr_keys(149, 1.0)    # hold through the hook
-set_expr_keys(899, 1.0)    # hold to the end (Kai is only on screen in shots 1 + 13)
-# head tilt back: -6 deg at f0 -> -9 deg at f25, hold
-D.rot_world(ARM, P["head"], X, -6)
-P["head"].keyframe_insert("rotation_quaternion" if P["head"].rotation_mode == "QUATERNION" else "rotation_euler", frame=0)
-D.rot_world(ARM, P["head"], X, -3)
-P["head"].keyframe_insert("rotation_quaternion" if P["head"].rotation_mode == "QUATERNION" else "rotation_euler", frame=25)
-P["head"].keyframe_insert("rotation_quaternion" if P["head"].rotation_mode == "QUATERNION" else "rotation_euler", frame=149)
+# v03: PAIN grimace at frame 1 (event already happening — the flinch test),
+# question at S3, triumph at S12, pain again at the loop. Transitions are
+# hidden by cuts (Kai is off-screen in S2 and S4-S11), so the morphs never show.
+set_expr_keys(0, 1.0, "pain")
+set_expr_keys(25, 1.0, "pain")
+set_expr_keys(68, 1.0, "pain")      # hold through S1
+set_expr_keys(138, 0.7, "question") # S3: puzzled "why does it hurt most?"
+set_expr_keys(206, 0.7, "question")
+set_expr_keys(759, 1.0, "triumph")  # S12 payoff: triumph, paper beats knife
+set_expr_keys(827, 1.0, "triumph")
+set_expr_keys(828, 1.0, "pain")     # loop seam: back to pain (matches f0)
+set_expr_keys(860, 1.0, "pain")
+set_expr_keys(899, 1.0, "pain")
+
+def key_head_tilt(frame, delta_deg=None):
+    """Rotate the head by delta_deg (RELATIVE, world X) and key it.
+    delta None = key the current orientation (hold)."""
+    if delta_deg is not None:
+        D.rot_world(ARM, P["head"], X, delta_deg)
+    P["head"].keyframe_insert("rotation_quaternion" if P["head"].rotation_mode == "QUATERNION" else "rotation_euler", frame=frame)
+
+# v03 head tilt (absolute: pain +5/+6 forward-down toward the cut, question
+# -3, triumph -5 chin-up, loop back to +5). rot_world is RELATIVE — deltas
+# accumulate: 0 -> +5 -> +6 -> -3 -> -5 -> +5.
+key_head_tilt(0, +5)    # pain: head forward/down toward the cut
+key_head_tilt(25, +1)   # deepen to +6
+key_head_tilt(68)       # hold +6 through S1
+key_head_tilt(138, -9)  # question: -3 (head back, quizzical)
+key_head_tilt(206)      # hold -3 through S3
+key_head_tilt(759, -2)  # triumph: -5 (chin up)
+key_head_tilt(827)      # hold -5 through S12
+key_head_tilt(828, +10) # loop: snap back to +5 (hidden by the cut)
+key_head_tilt(860)      # hold +5
+key_head_tilt(899)      # hold +5 to the end
 # blinks: f45 (hook preview) + every ~150 frames after
 blink_keys = [k for k in BODY.data.shape_keys.key_blocks if "eyeBlink" in k.name]
 for f0 in (45, 200, 350, 500, 650, 800):
@@ -322,7 +427,7 @@ for i, (f0, nm) in enumerate(zip(SLICES, SHOT_NAMES)):
         # position so the loop seam matches (v01 pushed 10% and f923 came out
         # tighter than f0: non-waivable loop-seam FAIL).
         continue
-    if i > 0:  # 10% push-in over the slice (shot 1 already has its own f0->f120 push-in)
+    if i > 0:  # 10% push-in over the slice (shot 1 has its own f0->f30 dolly-out + rack focus, set in build_set.py — v03r3)
         tgt = next(c for c in cam.constraints if c.type == "TRACK_TO").target
         p0 = Vector(cam.location)
         p1 = p0 + (Vector(tgt.location) - p0) * 0.10
