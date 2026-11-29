@@ -165,6 +165,32 @@ hip_z = (ARM.matrix_world @ P["upperleg01.L"].head).z
 ankle_z = (ARM.matrix_world @ P["foot.L"].head).z
 print(f"SEATED head_z={head_z:.3f} hip_z={hip_z:.3f} ankle_z={ankle_z:.3f} root_z={ARM.location.z:.3f}")
 
+# ---------------------------------------------------------------- v04: fingernail on the index fingertip (S2 polish)
+# v03's fingertip read as a featureless capsule (no nail, no crease — L3 #2).
+# The nail is a small flattened sphere bone-parented to finger1-3.R, sitting
+# on the dorsal side of the distal fingertip. Local offset (0, 0.006, 0.007):
+# 6mm along the bone from its head (mid-tip), 7mm in local +Z (just above the
+# skin; the finger's radius is ~5mm). Scale (0.0055, 0.0045, 0.0012) = ~11mm
+# wide, 9mm long, 2.4mm thick. If the EEVEE preview shows it on the wrong
+# side of the finger, flip the Z sign (local +Z is the MPFB finger's dorsal
+# side in the rest pose — verify, don't assume).
+_nail_mat = bpy.data.materials.new("NailMat")
+_nail_mat.use_nodes = True
+_nbsdf = _nail_mat.node_tree.nodes["Principled BSDF"]
+_nbsdf.inputs["Base Color"].default_value = (0.97, 0.90, 0.86, 1.0)
+_nbsdf.inputs["Roughness"].default_value = 0.35
+bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, segments=16, ring_count=8)
+nail = bpy.context.active_object
+nail.name = "Fingernail_R"
+nail.data.materials.append(_nail_mat)
+nail.parent = ARM
+nail.parent_type = 'BONE'
+nail.parent_bone = 'finger1-3.R'
+nail.location = (0, 0.006, -0.007)  # v04r3: Z +0.007 -> -0.007 (FLIPPED) — the v04r2 full-res S2 showed NO nail on the fingertip (a smooth featureless capsule), even though Gate 0 A9 confirmed it exists (2/11 hand points grazed by Fingernail_R in S13). Local +Z is the finger's PALMAR side (facing down/away from the camera) in the POSED orientation, not the dorsal side as the rest-pose comment assumed. Flipping to -0.007 puts it on the DORSAL side (facing up/toward the camera). Verify on the full-res S2 re-render — if it is still invisible, the nail is buried and needs a bigger offset, not another flip.
+nail.scale = (0.0065, 0.0055, 0.0015)  # v04r2: 11x9mm -> 13x11mm, thicker (2.4->3mm) — v04's nail was present (Gate 0 A9: 2/11 hand points grazed by Fingernail_R in S13, so it IS on the camera-facing side) but invisible in the 270x480 previews (11mm, pale pink on skin = ~8px, low contrast). Bigger + a touch whiter so it reads at phone size. Z stays 0.007 (sitting ON the skin — the finger's radius is ~5mm, the nail's bottom is at 5.5mm; moving it out would float it off the finger).
+bpy.context.view_layer.update()
+print("NAIL parented to finger1-3.R at local", tuple(round(v, 4) for v in nail.location))
+
 # ---------------------------------------------------------------- 4. two-bone IK reach helper
 def ik_reach(side, target, pole):
     """aim upperarm+forearm so the wrist lands on target (2-bone analytic IK)."""
@@ -223,45 +249,80 @@ def aim_index_finger(target, side="R"):
         bpy.context.view_layer.update()
 
 # right arm f0: hand at the paper (fingertip touches the sheet edge)
-PAPER = Vector((0.16, -0.56, 0.755))
-# wrist target: 8 cm short of the paper along the reach direction (index finger bridges it)
+CUTLINE = Vector((0.21, -0.50, 0.7535))  # v04: the f0 + loop-reach aim is the
+# CUTLINE (the red dash), NOT the paper centre — v03 aimed at the paper
+# centre (0.16,-0.56), so at f0 the fingertip gripped the knife handle
+# 10.6cm from the red dash (L7 flinch FAIL). v04: fingertip ON the CutLine.
+# wrist target: 8 cm short of the CutLine along the reach direction (index finger bridges it)
 sh_r = ARM.matrix_world @ P["upperarm01.R"].head
-reach_dir = (PAPER - sh_r).normalized()
-wrist_t = PAPER - reach_dir * 0.08
+reach_dir = (CUTLINE - sh_r).normalized()
+wrist_t = CUTLINE - reach_dir * 0.08
 # index finger straight (pointing), other fingers stay curled
 for j in (1, 2, 3):
     pb = P.get(f"finger1-{j}.R")
     if pb:
         pb.rotation_mode = "XYZ"; pb.rotation_euler = (0, 0, 0)
 ik_reach("R", wrist_t, POLE_R)
-# point the index finger at the paper: aim the WHOLE chain (v03 — aiming
+# point the index finger at the CutLine: aim the WHOLE chain (v03 — aiming
 # only the knuckle leaves the tip 3 cm short on the MPFB2 rest curl)
-aim_index_finger(PAPER)
+aim_index_finger(CUTLINE)
+# v04 Newton step: the finger bridges the 8cm wrist gap, but the tip lands
+# ~2.4cm from the CutLine on the first pass (measured 0.024m) — shift the
+# wrist by the tip error and re-aim, so the fingertip lands ON the line
+# (the flinch test needs the fingertip ON the red dash, not beside it).
+_tip = ARM.matrix_world @ P["finger1-3.R"].tail
+_err = _tip - CUTLINE
+wrist_t = wrist_t - _err
+ik_reach("R", wrist_t, POLE_R)
+aim_index_finger(CUTLINE)
+_tip2 = ARM.matrix_world @ P["finger1-3.R"].tail
+print(f"FINGERTIP NEWTON: err {tuple(round(v,3) for v in _err)} -> tip->CutLine {(_tip2 - CUTLINE).length:.3f} m")
 key_arm_bones("R", 0)
 key_fingers("R", 0)
-# left arm f0: relaxed, hand near the lap
+# left arm f0: relaxed, hand near the lap (fix_kai_left_arm.py re-keys f0
+# to the DESK rest after this script runs — see that file)
 ik_reach("L", (-0.02, -0.70, 0.58), (-0.4, 0.0, -1.0))
 key_arm_bones("L", 0)
 # fingertip measurement
 tip = ARM.matrix_world @ P["finger1-3.R"].tail
-print(f"FINGERTIP->PAPER { (tip - PAPER).length:.3f} m  tip={tuple(round(v,2) for v in tip)}")
+print(f"FINGERTIP->CUTLINE { (tip - CUTLINE).length:.3f} m  tip={tuple(round(v,2) for v in tip)}")
 
-# right arm f20: yanked back to the chest
+# v04 S1: HOLD the extended macro pose f0->f49, then a HARD CUT (snap) at
+# f50 to the yanked chest pose, held f50->f68. The v03 yank at f20 whipped
+# the arm (and the camera dollied macro->face over f0->f30), so the opening
+# moved at 0.3s (x14.4 peak — broke sync L2/L4) and the fingertip left the
+# frame before 1.5s (flinch FAIL). v04: NO motion before the f50 cut — the
+# fingertip stays ON the CutLine, held >=1.0s (f0->f49 = 1.63s), and the
+# body part is still in frame at 1.5s (f45). The f49->f50 arm snap AND the
+# camera jump are both masked by the edit's f50 cut (seg 1 ends f49, seg 2
+# starts f50). The finger keeps aiming at the CutLine in both poses (from
+# the chest it points back at the paper it just left — natural).
+ik_reach("R", wrist_t, POLE_R)
+aim_index_finger(CUTLINE)
+key_arm_bones("R", 49)
+key_fingers("R", 49)
+# right arm f50: yanked back to the chest (snap hidden by the f50 cut)
 ik_reach("R", (0.10, -0.82, 0.95), POLE_R)
-key_arm_bones("R", 20)
+aim_index_finger(CUTLINE)
+key_arm_bones("R", 50)
+key_fingers("R", 50)
 # HOLD the yanked arm + fingers through f68 (the end of S1). Without this,
-# the arm interpolates f20 -> f69 (the S2 hover pose) DURING S1, so the hand
-# drifts from the chest back down to the paper across f20-68 and exits the
+# the arm interpolates f50 -> f69 (the S2 hover pose) DURING S1, so the hand
+# drifts from the chest back down to the paper across f50-68 and exits the
 # bottom of the reaction frame by f68. The snap to the hover then lands on
 # the f68->f69 cut (hidden), where it belongs.
 key_arm_bones("R", 68)
 key_fingers("R", 68)
-# hold the yanked pose to the end of the hook (f149) and until the loop reach starts (f828)
-key_arm_bones("R", 149)
+# (v04: the old f149 yanked HOLD is DELETED — in v03 the R arm stayed yanked
+# through S3, so f149 held it; in v04 S3's R arm rests on the desk (keyed
+# f138/f206), and the f149 yanked hold sat INSIDE S3, dragging the arm back
+# to the chest mid-shot — the wrist measured yanked (0.095,-0.762,0.914) at
+# f172 instead of the desk rest. The yanked pose is only needed f50-f68.)
+# hold the yanked pose until the loop reach starts (f828)
 key_arm_bones("R", 828)
 ik_reach("R", wrist_t, POLE_R)   # loop seam: reaching for the paper again
-# re-aim the index finger at the paper for the loop reach (whole chain, v03)
-aim_index_finger(PAPER)
+# re-aim the index finger at the CutLine for the loop reach (whole chain, v04)
+aim_index_finger(CUTLINE)
 key_arm_bones("R", 860)
 key_fingers("R", 860)
 
@@ -276,18 +337,30 @@ key_fingers("R", 860)
 # at (0.182, -0.561, 0.814). Re-verified by diag_v03.py on the rebuilt .blend.
 # The f68->f69 and f137->f138 snaps are hidden by the S1->S2 and S2->S3 cuts.
 HOVER_WRIST = Vector((0.182, -0.561, 0.814))
-CUTLINE = Vector((0.21, -0.50, 0.7535))
+# CUTLINE is defined above (v04: the f0 + loop aim) — same vector, do not redefine.
 ik_reach("R", HOVER_WRIST, (1.0, 0.5, 0.0))
 aim_index_finger(CUTLINE)
 key_arm_bones("R", 69)
 key_fingers("R", 69)
 key_arm_bones("R", 137)
 key_fingers("R", 137)
-# back to the yanked pose at f138 (snap hidden by the S2->S3 cut)
-ik_reach("R", (0.10, -0.82, 0.95), POLE_R)
-aim_index_finger(PAPER)
+# v04r2: S3 the RIGHT arm rests ON THE LAP (wrist (0.30,-0.70,0.50)) — the
+# v04 desk rest (0.20,-0.60,0.785) put the hand ON the LooseSheet, and Gate 0
+# r1 FAILED S3 A1 (LooseSheet 3/5 occluded by Kai_body, occluder 0.678m vs
+# subject 0.682m — the hand is 4mm in front of the paper along the camera
+# ray). The v04 comment claimed the hand was "out of the S3 frame (right of
+# the meter)" — WRONG; the S3 preview shows it gripping the paper's edge.
+# The lap rest is below the desk (z 0.50 < desk top 0.75), so it is out of
+# the S3 frame entirely and the paper is unoccluded. The S3 shot is a
+# desk-level paper/knife/meter split — it needs NO hand in it. The
+# f137->f138 and f206->f207 snaps are hidden by the S2->S3 and S3->S4 cuts
+# (same as the desk rest was). The lap rest is the same pose f276/f413 use,
+# so the arm simply HOLDS it from f138 through f413.
+ik_reach("R", (0.30, -0.70, 0.50), POLE_R)
 key_arm_bones("R", 138)
 key_fingers("R", 138)
+key_arm_bones("R", 206)
+key_fingers("R", 206)
 # v03r7b: REVERT — the L arm stays on the DESK (the lap move broke Gate 0
 # A1: the L sleeve, swinging down to the lap, occluded the S5 microscope
 # 5/5 and the S6 paper 3/5 — Kai_body at 0.653m/0.869m. The L arm's desk
@@ -318,12 +391,24 @@ key_fingers("R", 413)
 # at f758 so the arm HOLDS still through S3/S11 — it has no other keys
 # after f0 and would otherwise drift across the f0->f759 span. Snaps at
 # f758->f759 and f827->f828 are hidden by the S11->S12 and S12->S13 cuts.
-# (v03r7b: the f758 re-key is the DESK pose (the L arm stays on the desk
-# through S5-S11 — the lap move broke Gate 0 A1, see above).)
+# (v04: the f758 re-key is the DESK pose at (-0.32,-0.58,0.76) — UNCHANGED
+# from v03. The v04 attempt to move the wrist further left (-0.55,-0.55)
+# FAILED: the arm's max reach is only 0.519m (upper 0.254 + fore 0.264)
+# and the shoulder sits at (-0.038,-0.959,0.999), so (-0.55,-0.55,0.76) is
+# 0.697m away — OUT OF REACH; the IK clamped it and the wrist floated at
+# (-0.417,-0.660,0.812), 0.181m from the target and 6cm above the desk.
+# Even v03's (-0.32,-0.58,0.76) is 0.529m (13mm past max reach) — the wrist
+# lands ~13mm short, effectively on the desk. The L-arm diagonal band in
+# S5/S6 is NOT fixable by moving the wrist (the shoulder sits almost
+# directly above the SawPaper, so the elbow is always near the paper);
+# the fix is a CAMERA re-board (see diag_cand.py) or moving the paper to
+# the desk's front edge (deferred — a bigger re-board). fix_kai_left_arm.py
+# sets the same pose at f0.)
 ik_reach("L", (-0.32, -0.58, 0.76), (-0.4, 0.0, -1.0))
 key_arm_bones("L", 758)
-ik_reach("L", (0.05, -0.60, 0.88), (-0.8, 0.4, 0.2))  # v03r9: wrist BELOW the paper's bottom edge (z 0.88 vs edge 0.946), in front (y -0.60 vs paper -0.70), right of centre (x 0.15 vs 0.05) — the forearm sits BELOW the paper so it cannot occlude it (the v03r8 wrist at (0.25,-0.60,0.95) put a long horizontal forearm AT the paper's height, in front of it — Gate 0 A1: PayoffPaper 5/5 occluded). The FINGERS are aimed UP (at (0.15,-0.60,1.05)) so they reach up IN FRONT of the paper's bottom edge and visibly GRIP it (the v03r8 fingers were in the f0 desk pose, pointing DOWN, so they never touched the paper)
-aim_index_finger(Vector((0.05, -0.60, 1.05)), "L")
+ik_reach("L", (0.05, -0.60, 0.93), (-0.4, 0.4, 0.2))  # v04r2: wrist 0.88 -> 0.93 — v04's wrist sat 6.6cm BELOW the PayoffPaper's bottom edge (0.946), so the fingers barely reached it and the S12 preview showed the paper FLOATING above the hand (the grip did not read). At 0.93 the wrist is 1.6cm below the edge, so the fingers (aimed up) sit clearly ON the paper's face and the grip reads. The wrist is still BELOW the edge (0.93 < 0.946), so the forearm stays below the paper and cannot occlude it (the v03r8 failure was a wrist AT 0.95, above the edge, putting the forearm in front of the paper — Gate 0 A1 5/5). Gate 0 r2 re-checks A1 on the PayoffPaper; if it fails, drop the wrist back to 0.88.
+# v04r3: pole (-0.8,0.4,0.2) -> (-0.4,0.4,0.2) — the v04r2 full-res S12 showed the L elbow jutting to the frame's right edge (83% of the frame width), the forearm a long diagonal crossing the chest — a sprawled, contorted arm. The -0.8 pole flares the elbow too far left (world -X = image right in S12). Halving the x-flare brings the elbow in toward the torso for a more natural hold. The wrist (the IK target) does not move, so A9/A1 are unaffected — verify on the full-res S12 re-render.
+aim_index_finger(Vector((0.05, -0.60, 1.08)), "L")
 key_arm_bones("L", 759)
 key_fingers("L", 759)
 key_arm_bones("L", 827)
@@ -332,14 +417,21 @@ key_arm_bones("L", 759)
 key_arm_bones("L", 827)
 ik_reach("L", (-0.32, -0.58, 0.76), (-0.4, 0.0, -1.0))
 key_arm_bones("L", 828)
-# v03r6: the RIGHT arm HOLDS its LAP rest through S12 (wrist
-# (0.30,-0.70,0.62) at f759 + f827) — it is OUT of the S12 frame (below
-# the desk, hidden by the DeskFront panel), so the payoff is cleanly the
-# L hand + paper + face. (The v03r5 PRESENTING pose is reverted: the R
-# hand's fingers are a fixed curl in this rig, so a raised hand read as a
-# creepy claw, not an open palm.) The snap back to the yank at f828 is
-# hidden by the S12->S13 cut.
+# v04: the RIGHT hand rests ON THE DESK during S12 (wrist (0.20,-0.60,0.785),
+# fingers aimed forward onto the desk at (0.20,-0.44,0.76)) — v03's lap rest
+# (0.30,-0.70,0.50) put the wrist 0.208m BELOW the desk top and 0.384m
+# behind the DeskFront panel, so the forearm ended in a smooth rounded
+# stump at the desk (ANATOMY FAIL, never-waivable; Gate 0 had no hand
+# check). The desk rest is 0.035m ABOVE the desk surface (z 0.785 vs 0.75)
+# and 0.15m RIGHT of the paper (x 0.20 vs 0.05) — in the S12 frame's right
+# portion, clear of the knife (0.09,-0.61) and the eraser (0.30,-0.48).
+# The lap rest is HELD at f758 (explicit key) so the arm does not drift
+# across S7-S11; the f758->f759 snap to the desk is hidden by the S11->S12
+# cut. The snap back to the yank at f828 is hidden by the S12->S13 cut.
 ik_reach("R", (0.30, -0.70, 0.50), POLE_R)
+key_arm_bones("R", 758)
+ik_reach("R", (0.20, -0.60, 0.785), POLE_R)
+aim_index_finger(Vector((0.20, -0.44, 0.76)), "R")
 key_arm_bones("R", 759)
 key_fingers("R", 759)
 key_arm_bones("R", 827)
